@@ -421,6 +421,13 @@
           <button id="btn-close-panel-mob">✕ 關閉</button>
         </div>
       </div>
+      <div class="setup-row" style="margin-top:6px; padding:4px 8px; background:rgba(30,41,59,0.72); border-radius:7px; border:1px solid rgba(56,189,248,0.28);">
+        <span style="font-weight:700; color:#7dd3fc;">🏁 賽道：</span>
+        <select id="sel-track" style="flex:1; font-weight:700;">
+          <option value="spa">🇧🇪 Spa-Francorchamps (白天)</option>
+          <option value="lasvegas">🇺🇸 Las Vegas Strip (街道夜賽)</option>
+        </select>
+      </div>
       <div class="row">
         <button id="btn-bird">1. 鳥瞰</button>
         <button id="btn-walk">2. 漫步</button>
@@ -610,9 +617,35 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { buildTrackData } from './spa.js';
 
-    const track = buildTrackData();
+    const TRACK_REGISTRY = {
+      spa: './spa.js',
+      lasvegas: './lasvegas.js'
+    };
+    const TRACK_STORAGE_KEY = 'f1_sim_p2_track_id';
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeTrackId = urlParams.get('track');
+    if (!activeTrackId || !TRACK_REGISTRY[activeTrackId]) {
+      try { activeTrackId = localStorage.getItem(TRACK_STORAGE_KEY) || 'spa'; } catch (_) { activeTrackId = 'spa'; }
+      if (!TRACK_REGISTRY[activeTrackId]) activeTrackId = 'spa';
+    }
+    try { localStorage.setItem(TRACK_STORAGE_KEY, activeTrackId); } catch (_) {}
+
+    const selTrackEl = document.getElementById('sel-track');
+    if (selTrackEl) {
+      selTrackEl.value = activeTrackId;
+      selTrackEl.onchange = (e) => {
+        const nextId = e.target.value;
+        if (!TRACK_REGISTRY[nextId] || nextId === activeTrackId) return;
+        try { localStorage.setItem(TRACK_STORAGE_KEY, nextId); } catch (_) {}
+        const u = new URL(window.location.href);
+        u.searchParams.set('track', nextId);
+        window.location.href = u.toString();
+      };
+    }
+
+    const trackMod = await import(TRACK_REGISTRY[activeTrackId]);
+    const track = trackMod.buildTrackData();
     window.__track = track;
     const {
       config, pitLanePts, pitLut, bounds,
@@ -902,7 +935,7 @@
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(theme.skyColor);
-    scene.fog = new THREE.Fog(theme.fogColor, 280, 1250);
+    scene.fog = new THREE.Fog(theme.fogColor, theme.fogNear || 280, theme.fogFar || 1250);
 
     const birdCamPos = new THREE.Vector3(
       bounds.centerX - bounds.span * 0.25,
@@ -930,35 +963,35 @@
     controls.target.copy(birdCamTarget);
     controls.enabled = false;
 
-    // 漸層天空穹頂（比利時阿登晴空＋柔霧地平線＋陽光暈）
+    // 漸層天空穹頂（依賽道 theme.skyGradient 自動切換白天晴空或拉斯維加斯夜空）
     (function buildSkyDome() {
       const c = document.createElement('canvas');
       c.width = 64; c.height = 512;
       const ctx = c.getContext('2d');
       const g = ctx.createLinearGradient(0, 0, 0, 512);
-      g.addColorStop(0.00, '#1d4ed8');
-      g.addColorStop(0.28, '#3b82f6');
-      g.addColorStop(0.46, '#93c5fd');
-      g.addColorStop(0.51, '#dbeafe');
-      g.addColorStop(0.56, '#b8d4eb');
-      g.addColorStop(1.00, '#5a7f46');
+      const stops = Array.isArray(theme.skyGradient) ? theme.skyGradient : [
+        [0.00, '#1d4ed8'], [0.28, '#3b82f6'], [0.46, '#93c5fd'],
+        [0.51, '#dbeafe'], [0.56, '#b8d4eb'], [1.00, '#5a7f46']
+      ];
+      stops.forEach(([pos, col]) => g.addColorStop(pos, col));
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 64, 512);
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(4200, 24, 16),
+        new THREE.SphereGeometry(4500, 24, 16),
         new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
       );
       dome.position.set(bounds.centerX, bounds.centerY, bounds.centerZ);
       scene.add(dome);
     })();
 
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x35532b, 1.15));
-    const sunLight = new THREE.DirectionalLight(0xfff5dc, 1.85);
+    const lCfg = theme.lights || {};
+    scene.add(new THREE.HemisphereLight(lCfg.hemiSky || 0xdbeafe, lCfg.hemiGround || 0x35532b, lCfg.hemiInt || 1.15));
+    const sunLight = new THREE.DirectionalLight(lCfg.sunColor || 0xfff5dc, lCfg.sunInt || 1.85);
     sunLight.position.set(650, 1200, 480);
     scene.add(sunLight);
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    const rimLight = new THREE.DirectionalLight(lCfg.rimColor || 0x93c5fd, lCfg.rimInt || 0.45);
     rimLight.position.set(-500, 400, -600);
     scene.add(rimLight);
 
@@ -1052,32 +1085,32 @@
     }
     scene.add(buildTerrain());
 
-    function createRoadTexture(hideRightKerb = false) {
+    function createRoadTexture(hideSide = 0) {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
 
-      ctx.fillStyle = '#383d46';
+      ctx.fillStyle = theme.asphaltColor || '#383d46';
       ctx.fillRect(0, 0, 512, 512);
 
       const grad = ctx.createLinearGradient(56, 0, 456, 0);
       grad.addColorStop(0.0, 'rgba(30,33,38,0)');
-      grad.addColorStop(0.28, 'rgba(22,25,30,0.22)');
+      grad.addColorStop(0.28, 'rgba(18,20,26,0.26)');
       grad.addColorStop(0.5, 'rgba(35,39,46,0.08)');
-      grad.addColorStop(0.72, 'rgba(22,25,30,0.22)');
+      grad.addColorStop(0.72, 'rgba(18,20,26,0.26)');
       grad.addColorStop(1.0, 'rgba(30,33,38,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(56, 0, 400, 512);
 
       for (let i = 0; i < 900; i++) {
-        const x = 52 + Math.random() * (hideRightKerb ? 456 : 408);
+        const x = (hideSide === -1 ? 4 : 52) + Math.random() * (hideSide !== 0 ? 456 : 408);
         const y = Math.random() * 512;
         const alpha = 0.025 + Math.random() * 0.035;
         ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha * 1.4})`;
         ctx.fillRect(x, y, 1.5, 1.5);
       }
 
-      // 輔助函式：畫多條平行 FIA 路緣石（紅／黃／白／深灰交錯，避免單一條細帶）
+      // 輔助函式：畫多條平行 FIA 路緣石（依賽道 theme.kerbA / kerbB 自動上色）
       const drawMultiKerb = (xStart, width, flip) => {
         const stripeW = width / 4;
         const pal = flip
@@ -1092,21 +1125,24 @@
         }
       };
 
-      // 左側多條 FIA 路緣石＋白線
-      drawMultiKerb(0, 40, false);
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(41, 0, 9, 512);
+      // 左側路緣石（若維修道在左側匯流段，改畫淡虛引導白線）
+      if (hideSide !== -1) {
+        drawMultiKerb(0, 40, false);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(41, 0, 9, 512);
+      } else {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+        for (let y = 0; y < 512; y += 64) ctx.fillRect(41, y, 7, 34);
+      }
 
-      // 右側：一般路段畫多條 FIA 路緣石＋白線；維修道進出匯流段只畫淡虛引導白線
-      if (!hideRightKerb) {
+      // 右側路緣石（若維修道在右側匯流段，改畫淡虛引導白線）
+      if (hideSide !== 1) {
         drawMultiKerb(472, 40, true);
         ctx.fillStyle = '#f1f5f9';
         ctx.fillRect(462, 0, 9, 512);
       } else {
         ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
-        for (let y = 0; y < 512; y += 64) {
-          ctx.fillRect(462, y, 7, 34);
-        }
+        for (let y = 0; y < 512; y += 64) ctx.fillRect(462, y, 7, 34);
       }
 
       const tex = new THREE.CanvasTexture(c);
@@ -1159,28 +1195,27 @@
     }
 
     function createRunoffStripTexture() {
-      // 真實 Spa 平行紅／黃／深灰柏油緩衝區貼圖（平行賽道延伸，徹底消除急彎放射狀變形）
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#464c56';
-      ctx.fillRect(0, 0, 512, 512);
-
-      // 全寬多條平行紅／黃／深灰高摩擦條紋帶（覆蓋整片緩衝區，避免像單一條膠帶）
-      const bands = [
-        [0, 64, '#dc2626'],
-        [64, 128, '#eab308'],
-        [128, 192, '#dc2626'],
-        [192, 256, '#eab308'],
-        [256, 320, '#dc2626'],
-        [320, 384, '#eab308'],
-        [384, 448, '#dc2626'],
-        [448, 512, '#464c56']
-      ];
-      bands.forEach(([x0, x1, col]) => {
-        ctx.fillStyle = col;
-        ctx.fillRect(x0, 0, x1 - x0, 512);
-      });
+      if (theme.isStreet) {
+        // 拉斯維加斯街道賽深色柏油逃生道＋低調紅藍 FIA 邊線
+        ctx.fillStyle = '#242934';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 22, 512);
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(22, 0, 18, 512);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.14)';
+        for (let y = 0; y < 512; y += 128) ctx.fillRect(90, y, 360, 14);
+      } else {
+        // 真實 Spa 平行紅／黃／深灰柏油緩衝區貼圖
+        ctx.fillStyle = '#464c56';
+        ctx.fillRect(0, 0, 512, 512);
+        const bands = [
+          [0, 64, '#dc2626'], [64, 128, '#eab308'], [128, 192, '#dc2626'], [192, 256, '#eab308'],
+          [256, 320, '#dc2626'], [320, 384, '#eab308'], [384, 448, '#dc2626'], [448, 512, '#464c56']
+        ];
+        bands.forEach(([x0, x1, col]) => { ctx.fillStyle = col; ctx.fillRect(x0, 0, x1 - x0, 512); });
+      }
 
       // 柏油細顆粒質感
       for (let i = 0; i < 1200; i++) {
@@ -1202,23 +1237,37 @@
     }
 
     function createGuardrailTexture() {
-      // 直道賽道護欄：金屬底座＋簡約 F1 場邊看板色塊（告別國道灰鐵板）
       const c = document.createElement('canvas');
       c.width = 512; c.height = 128;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 512, 128);
-      // 場邊看板色塊（深綠／紅白／深藍交替）
-      ctx.fillStyle = '#065f46'; ctx.fillRect(0, 6, 170, 74);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(14, 34, 142, 16);
-      ctx.fillStyle = '#dc2626'; ctx.fillRect(172, 6, 168, 74);
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(190, 32, 132, 20);
-      ctx.fillStyle = '#1d4ed8'; ctx.fillRect(342, 6, 170, 74);
-      ctx.fillStyle = '#facc15'; ctx.fillRect(360, 34, 134, 16);
-      // 下方雙層金屬防撞樑
-      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 84, 512, 18);
-      ctx.fillStyle = '#64748b'; ctx.fillRect(0, 102, 512, 8);
-      ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 110, 512, 14);
+      if (theme.isStreet) {
+        // 拉斯維加斯街道賽 FIA 混凝土護牆＋夜間 F1 / Heineken / Pirelli 亮色看板
+        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 6, 168, 66);
+        ctx.fillStyle = '#f8fafc'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('LAS VEGAS', 84, 48);
+        ctx.fillStyle = '#047857'; ctx.fillRect(172, 6, 168, 66);
+        ctx.fillStyle = '#f8fafc'; ctx.fillText('HEINEKEN', 256, 48);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(344, 6, 168, 66);
+        ctx.fillStyle = '#facc15'; ctx.fillText('PIRELLI', 428, 48);
+        // 底部 FIA 淺灰混凝土防撞基座
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 74, 512, 54);
+        ctx.fillStyle = '#475569'; ctx.fillRect(0, 114, 512, 14);
+        ctx.fillStyle = 'rgba(15,23,42,0.3)';
+        for (let x = 0; x < 512; x += 64) ctx.fillRect(x, 74, 3, 54);
+      } else {
+        // 直道賽道護欄：金屬底座＋簡約 F1 場邊看板色塊
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#065f46'; ctx.fillRect(0, 6, 170, 74);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(14, 34, 142, 16);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(172, 6, 168, 74);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(190, 32, 132, 20);
+        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(342, 6, 170, 74);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(360, 34, 134, 16);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 84, 512, 18);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(0, 102, 512, 8);
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 110, 512, 14);
+      }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
       tex.anisotropy = maxAniso; tex.colorSpace = THREE.SRGBColorSpace;
@@ -1325,8 +1374,8 @@
         return new THREE.Mesh(g, mat);
       };
 
-      const mNorm = makeMesh(normPos, normUv, normIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(false) }));
-      const mMerge = makeMesh(mergePos, mergeUv, mergeIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(true) }));
+      const mNorm = makeMesh(normPos, normUv, normIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(0) }));
+      const mMerge = makeMesh(mergePos, mergeUv, mergeIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(pitCfg ? pitCfg.side : 1) }));
       if (mNorm) group.add(mNorm);
       if (mMerge) group.add(mMerge);
       return group;
@@ -1426,8 +1475,13 @@
     // 起跑線龍門架（兩根立柱架設在左右護欄外側，橫跨整個賽道＋5 組起跑燈箱）
     function buildStartGantry() {
       const p = lutPos[0], tan = lutTan[0];
-      const leftOut = lutLeftWall[0] + 1.4;
-      const rightOut = lutRightWall[0] + 1.4;
+      // 若起跑線旁緊鄰維修道，該側龍門立柱鎖定在分隔島安全位置（避免插進維修道快車道穿模）
+      const leftOut = (pitCfg && pitCfg.side === -1)
+        ? Math.min(lutLeftWall[0] - 1.4, roadEdge + 2.2)
+        : (lutLeftWall[0] + 1.4);
+      const rightOut = (pitCfg && pitCfg.side === 1)
+        ? Math.min(lutRightWall[0] - 1.4, roadEdge + 1.4)
+        : (lutRightWall[0] + 1.4);
       const span = leftOut + rightOut;
       const midX = (rightOut - leftOut) * 0.5;
       const height = 7.4;
@@ -1532,13 +1586,15 @@
           const kPos = (kEntry - Math.round(distM / ds) + lutSize) % lutSize;
           const p = lutPos[kPos], tan = lutTan[kPos], r = lutRight[kPos];
           const wallD = turnSign < 0 ? lutLeftWall[kPos] : lutRightWall[kPos];
-          const off = Math.min(wallD - 1.2, halfRoad + 2.0) * turnSign;
+          const isTightWall = (wallD - halfRoad) < 2.6;
+          const off = (isTightWall ? (wallD + 0.45) : Math.min(wallD - 1.2, halfRoad + 2.0)) * turnSign;
+          const boardY = isTightWall ? 2.15 : 1.55;
 
           const group = new THREE.Group();
           const board = new THREE.Mesh(boardGeo, [backMat, backMat, backMat, backMat, backMat, mats[distM]]);
-          board.position.set(0, 1.55, 0);
-          const pL = new THREE.Mesh(postGeo, postMat); pL.position.set(-0.75, 0.55, 0);
-          const pR = new THREE.Mesh(postGeo, postMat); pR.position.set(0.75, 0.55, 0);
+          board.position.set(0, boardY, 0);
+          const pL = new THREE.Mesh(postGeo, postMat); pL.position.set(-0.75, boardY * 0.45, 0);
+          const pR = new THREE.Mesh(postGeo, postMat); pR.position.set(0.75, boardY * 0.45, 0);
           group.add(board, pL, pR);
 
           group.position.set(p.x + r.x * off, p.y, p.z + r.z * off);
@@ -1867,7 +1923,9 @@
         const wx0 = p0.x + r0.x * off0, wz0 = p0.z + r0.z * off0;
         const wx1 = p1.x + r1.x * off1, wz1 = p1.z + r1.z * off1;
         registerWallSegment(wx0, wz0, wx1, wz1, -r0.x * sideSign, -r0.z * sideSign, false);
-        const isTecPro = (surfArr[i0] >= 1) || (Math.abs(lutSignedKappa[i0]) > 0.0055 && Math.sign(lutSignedKappa[i0]) === -sideSign);
+        const isTecPro = theme.isStreet
+          ? (Math.abs(lutSignedKappa[i0]) > 0.018 && Math.sign(lutSignedKappa[i0]) === -sideSign)
+          : ((surfArr[i0] >= 1) || (Math.abs(lutSignedKappa[i0]) > 0.0055 && Math.sign(lutSignedKappa[i0]) === -sideSign));
 
         if (isTecPro) {
           pushQuad(tecPos, tecUv, tecIdx, p0, r0, off0, u0 / 7, p1, r1, off1, u1 / 7, -0.5, 1.25);
@@ -1900,12 +1958,12 @@
 
     const dummy = new THREE.Object3D();
 
-    function createPitRoadTexture(hideLeftLine = false) {
-      // 與主賽道一致的 #383d46 柏油質感與微顆粒；匯流段隱藏左側白線，避免斜插進主賽道
+    function createPitRoadTexture(hideTrackLineSide = 0) {
+      // 與主賽道一致的柏油質感與微顆粒；匯流段隱藏靠主賽道側白線
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#383d46';
+      ctx.fillStyle = theme.asphaltColor || '#383d46';
       ctx.fillRect(0, 0, 512, 512);
 
       const grad = ctx.createLinearGradient(0, 0, 512, 0);
@@ -1925,8 +1983,8 @@
       }
 
       ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
-      if (!hideLeftLine) ctx.fillRect(6, 0, 7, 512);
-      ctx.fillRect(499, 0, 7, 512);
+      if (hideTrackLineSide !== -1) ctx.fillRect(6, 0, 7, 512);
+      if (hideTrackLineSide !== 1)  ctx.fillRect(499, 0, 7, 512);
 
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -2004,7 +2062,7 @@
         }
       }
 
-      const addMesh = (pos, uv, idx, hideLeft) => {
+      const addMesh = (pos, uv, idx, hideSide) => {
         if (idx.length === 0) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -2012,15 +2070,16 @@
         g.setIndex(idx);
         g.computeVertexNormals();
         scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({
-          map: createPitRoadTexture(hideLeft),
+          map: createPitRoadTexture(hideSide),
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1
         })));
       };
 
-      addMesh(midPos, midUv, midIdx, false);
-      addMesh(tipPos, tipUv, tipIdx, true);
+      const pitSide = pitCfg ? pitCfg.side : 1;
+      addMesh(midPos, midUv, midIdx, 0);
+      addMesh(tipPos, tipUv, tipIdx, -pitSide);
     }
     buildPitLane();
 
@@ -2031,22 +2090,25 @@
       const ks = pitCfg.keyS;
       const wallTex = createPitWallTexture();
 
-      const buildStripWall = (sStart, sEnd, isRight, withFence) => {
+      const pitSide = pitCfg.side || 1;
+      const buildStripWall = (sStart, sEnd, isOuterWall, withFence) => {
         const i0 = Math.max(0, Math.floor(sStart * (N - 1)));
         const i1 = Math.min(N - 1, Math.ceil(sEnd * (N - 1)));
         const wPos = [], wUv = [], wIdx = [];
         const fPos = [], fUv = [], fIdx = [];
         let dist = 0;
+        // 決定此牆位於維修道的右側(+1)還是左側(-1)
+        const wallSide = isOuterWall ? pitSide : -pitSide;
 
         let prevWx = 0, prevWz = 0;
         for (let i = i0; i <= i1; i++) {
           const p = pitLut.pos[i], r = pitLut.right[i];
           if (i > i0) dist += p.distanceTo(pitLut.pos[i - 1]);
-          const off = isRight ? (pitLut.rightW[i] + 0.35) : -(pitLut.leftW[i] + 0.35);
+          const off = wallSide > 0 ? (pitLut.rightW[i] + 0.35) : -(pitLut.leftW[i] + 0.35);
           const wx = p.x + r.x * off, wz = p.z + r.z * off;
           if (i > i0) {
-            // 外牆法向朝左(-r)進入維修道；內側分隔牆為雙面實體牆（主賽道與維修道兩側皆可碰撞）
-            registerWallSegment(prevWx, prevWz, wx, wz, isRight ? -r.x : r.x, isRight ? -r.z : r.z, !isRight);
+            // 兩側法向皆指向維修道內部 (-wallSide * r)；內側分隔牆設為雙面實體牆（主賽道與維修道兩側皆可碰撞）
+            registerWallSegment(prevWx, prevWz, wx, wz, -wallSide * r.x, -wallSide * r.z, !isOuterWall);
           }
           prevWx = wx; prevWz = wz;
           wPos.push(wx, p.y - 0.3, wz, wx, p.y + 1.20, wz);
@@ -2125,7 +2187,8 @@
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), postMat); post.position.set(0, 1.1, 0);
         const disc = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), signMat); disc.position.set(0, 2.25, 0);
         signGrp.add(post, disc);
-        const sOff = rightW + 0.9;
+        const pitSideM = pitCfg.side || 1;
+        const sOff = pitSideM * ((pitSideM > 0 ? rightW : leftW) + 0.9);
         signGrp.position.set(p.x + r.x * sOff, p.y, p.z + r.z * sOff);
         signGrp.rotation.y = Math.atan2(tan.x, tan.z);
         scene.add(signGrp);
@@ -2143,7 +2206,8 @@
       boxTex.colorSpace = THREE.SRGBColorSpace;
       const bp = new THREE.Vector3(), btan = new THREE.Vector3(), br = new THREE.Vector3();
       pitLut.samplePit(ks.boxCenter, bp, btan, br);
-      const boxLat = 2.8;
+      const pitSideB = pitCfg.side || 1;
+      const boxLat = (typeof pitCfg.boxLat === 'number') ? pitCfg.boxLat : (pitSideB * 2.8);
       const cx = bp.x + br.x * boxLat, cz = bp.z + br.z * boxLat;
       const hw = 2.0, hl = 4.2, yLift = 0.052;
       const bGeo = new THREE.BufferGeometry();
@@ -2167,7 +2231,8 @@
       const hwDiv = 0.36;
       for (let i = iStart; i <= iEnd; i++) {
         const pt = pitLut.pos[i], rv = pitLut.right[i];
-        const dcx = pt.x - rv.x * 0.4, dcz = pt.z - rv.z * 0.4, dcy = pt.y + 0.048;
+        const fastLat = (typeof pitCfg.fastLineLat === 'number') ? pitCfg.fastLineLat : (-pitSideB * 0.4);
+        const dcx = pt.x + rv.x * fastLat, dcz = pt.z + rv.z * fastLat, dcy = pt.y + 0.048;
         divPos.push(dcx - rv.x * hwDiv, dcy, dcz - rv.z * hwDiv, dcx + rv.x * hwDiv, dcy, dcz + rv.z * hwDiv);
         if (i < iEnd) {
           const b = (i - iStart) * 2;
@@ -2183,49 +2248,83 @@
     }
     buildPitMarkings();
 
-    // P 房建築（完全對齊 pitLut 直道外側，不重複畫圍牆、絕不穿模）
+    // P 房建築（完全對齊 pitLut 直道外側，自動支援左側 -1 與右側 +1，並支援拉斯維加斯發光夜賽 P 房）
     function buildPitComplex() {
       const pb = config.pitBuilding;
       if (!pb || !pitLut) return;
       const p = new THREE.Vector3(), tan = new THREE.Vector3(), r = new THREE.Vector3();
-      const { rightW } = pitLut.samplePit(pb.sCenter || 0.455, p, tan, r);
+      const { leftW, rightW } = pitLut.samplePit(pb.sCenter || 0.455, p, tan, r);
       const yaw = Math.atan2(tan.x, tan.z);
-      const s = -1;
+      const pitSide = pb.side || (pitCfg ? pitCfg.side : 1);
+      const s = -pitSide; // local +X is world -r (left), local -X is world +r (right)
 
-      const bldgW = 14;
-      const frontDist = rightW + (pb.gapFromEdge || 0.7);
+      const isVegas = pb.style === 'vegas';
+      const bldgW = pb.depth || (isVegas ? 30.5 : 14);
+      const bldgH = pb.height || (isVegas ? 19.5 : 10.5);
+      const edgeW = pitSide > 0 ? rightW : leftW;
+      const frontDist = edgeW + (pb.gapFromEdge || 0.7);
       const centerDist = frontDist + bldgW * 0.5;
 
       const pitGroup = new THREE.Group();
-      const bldg = new THREE.Mesh(new THREE.BoxGeometry(bldgW, 10.5, pb.length), new THREE.MeshLambertMaterial({ color: 0x64748b }));
-      bldg.position.set(s * centerDist, 5.25, 0);
-      const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(bldgW + 0.8, 1.1, pb.length + 1), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
-      roofTrim.position.set(s * centerDist, 10.8, 0);
-      const glassBand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, pb.length - 6), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
-      glassBand.position.set(s * (frontDist - 0.1), 7.2, 0);
+      const bldg = new THREE.Mesh(
+        new THREE.BoxGeometry(bldgW, bldgH, pb.length),
+        new THREE.MeshLambertMaterial({ color: isVegas ? 0x1a2030 : 0x64748b })
+      );
+      bldg.position.set(s * centerDist, bldgH * 0.5, 0);
+      const roofTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(bldgW + 0.8, 1.1, pb.length + 1),
+        isVegas ? new THREE.MeshBasicMaterial({ color: 0xef4444 }) : new THREE.MeshLambertMaterial({ color: 0xdc2626 })
+      );
+      roofTrim.position.set(s * centerDist, bldgH + 0.3, 0);
+      const glassBand = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, 2.8, pb.length - 8),
+        isVegas ? new THREE.MeshBasicMaterial({ color: 0xfef3c7 }) : new THREE.MeshLambertMaterial({ color: 0x0f172a })
+      );
+      glassBand.position.set(s * (frontDist - 0.1), isVegas ? 8.4 : 7.2, 0);
       pitGroup.add(bldg, roofTrim, glassBand);
 
-      const doorMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-      for (let i = -5; i <= 5; i++) {
-        const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 10.2), doorMat);
-        door.position.set(s * (frontDist - 0.12), 1.9, i * 15.0);
+      if (isVegas) {
+        // 3 層樓發光 VIP 玻璃帶＋頂樓露台＋拉斯維加斯標誌性發光 F1 屋頂
+        const glassBand3 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.3, 2.8, pb.length - 8),
+          new THREE.MeshBasicMaterial({ color: 0xfde68a })
+        );
+        glassBand3.position.set(s * (frontDist - 0.1), 14.2, 0);
+        const f1Roof = new THREE.Mesh(
+          new THREE.BoxGeometry(bldgW - 6, 0.5, pb.length * 0.48),
+          new THREE.MeshBasicMaterial({ color: 0xf97316 })
+        );
+        f1Roof.position.set(s * centerDist, bldgH + 1.1, -pb.length * 0.16);
+        pitGroup.add(glassBand3, f1Roof);
+      }
+
+      const numGarages = pb.garages || 11;
+      const doorSpacing = (pb.length - 18) / Math.max(1, numGarages);
+      const doorW = Math.min(13.5, doorSpacing * 0.72);
+      const doorMat = isVegas
+        ? new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
+        : new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      for (let i = 0; i < numGarages; i++) {
+        const zPos = -0.5 * (numGarages - 1) * doorSpacing + i * doorSpacing;
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, doorW), doorMat);
+        door.position.set(s * (frontDist - 0.12), 1.9, zPos);
         pitGroup.add(door);
       }
       pitGroup.position.set(p.x, p.y, p.z);
       pitGroup.rotation.y = yaw;
       scene.add(pitGroup);
 
-      // 同步註冊 P 房正面實體牆（分段註冊以配合空間網格查詢）
+      // 同步註冊 P 房正面實體牆（法向永遠指向維修道內部：-pitSide * r）
       const halfL = pb.length * 0.5;
       const segCount = 12;
       for (let k = 0; k < segCount; k++) {
         const zA = -halfL + (k / segCount) * pb.length;
         const zB = -halfL + ((k + 1) / segCount) * pb.length;
-        const ax = p.x + r.x * frontDist + tan.x * zA;
-        const az = p.z + r.z * frontDist + tan.z * zA;
-        const bx = p.x + r.x * frontDist + tan.x * zB;
-        const bz = p.z + r.z * frontDist + tan.z * zB;
-        registerWallSegment(ax, az, bx, bz, -r.x, -r.z, false);
+        const ax = p.x + r.x * pitSide * frontDist + tan.x * zA;
+        const az = p.z + r.z * pitSide * frontDist + tan.z * zA;
+        const bx = p.x + r.x * pitSide * frontDist + tan.x * zB;
+        const bz = p.z + r.z * pitSide * frontDist + tan.z * zB;
+        registerWallSegment(ax, az, bx, bz, -pitSide * r.x, -pitSide * r.z, false);
       }
     }
     buildPitComplex();
@@ -2292,6 +2391,10 @@
         crowns.setColorAt(i, treePalette[i % treePalette.length]);
       });
       scene.add(trunks, crowns);
+    }
+
+    if (typeof track.buildLandmarks === 'function') {
+      track.buildLandmarks(scene);
     }
 
     // =========================================================================
@@ -2604,7 +2707,9 @@
       }
 
       const snd = setup.engineSound || 'v6';
-      const rpmNorm = Math.max(0, Math.min(1, (rpm - 4000) / 9000));
+      // 進站限速 80 km/h 時改以 2 檔低轉聲線呈現（~6,400 RPM），徹底解決 1 檔 9,300 轉定速刺耳嗡鳴
+      const effRpm = pitLimiterOn ? Math.min(rpm, 6400) : rpm;
+      const rpmNorm = Math.max(0, Math.min(1, (effRpm - 4000) / 9000));
       let f1, f2, f3, cutFreq, exhFreq, exhVol;
 
       if (snd === 'v10') {
@@ -2628,7 +2733,7 @@
         audioSys.engG2.gain.setTargetAtTime(0.34, now, 0.04);
         audioSys.engG3.gain.setTargetAtTime(0.18, now, 0.04);
       } else {
-        f1 = (rpm / 60) * 1.5;
+        f1 = (effRpm / 60) * 1.5;
         f2 = f1 * 2.0;
         f3 = f1 * 1.5;
         cutFreq = 680 + rpmNorm * 720 + thr * 240;
@@ -2639,9 +2744,9 @@
         audioSys.engG3.gain.setTargetAtTime(0.14, now, 0.04);
       }
 
-      // 進站限速定速巡航時自動柔化高頻與微降音量，避免 80 km/h 長時間定頻嗡鳴
-      const pitSoftCut = pitLimiterOn ? 0.68 : 1.0;
-      const pitSoftVol = pitLimiterOn ? 0.72 : 1.0;
+      // 進站限速定速巡航時自動壓低截止頻率與音量，避免 80 km/h 長時間定頻聽覺疲勞
+      const pitSoftCut = pitLimiterOn ? 0.54 : 1.0;
+      const pitSoftVol = pitLimiterOn ? 0.58 : 1.0;
 
       audioSys.engOsc1.frequency.setTargetAtTime(f1, now, 0.025);
       audioSys.engOsc2.frequency.setTargetAtTime(f2, now, 0.025);
@@ -3194,10 +3299,10 @@
 
     function teleportToPitEntry() {
       if (!pitCfg) return;
-      const targetT = (pitCfg.entryMergeT ? pitCfg.entryMergeT[0] - 0.001 : 0.9515 + 1) % 1; // 剛出 Bus Stop T19，正對維修道入口
+      const targetT = (((pitCfg.entryMergeT ? pitCfg.entryMergeT[0] - 0.0015 : 0.9515) % 1) + 1) % 1;
       drvT = targetT;
       sampleTrack(targetT, curPos, curTan, curRight);
-      const spawnLat = 4.6 * pitCfg.side;
+      const spawnLat = Math.min(4.6, kerbStart - 1.3) * pitCfg.side;
       carX = curPos.x + curRight.x * spawnLat;
       carY = curPos.y;
       carZ = curPos.z + curRight.z * spawnLat;
@@ -3472,8 +3577,8 @@
       btnStart.style.display = (m === 'drive') ? 'inline-block' : 'none';
       btnPitTest.style.display = (m === 'drive') ? 'inline-block' : 'none';
 
-      scene.fog.near = (m === 'bird') ? 1400 : 240;
-      scene.fog.far  = (m === 'bird') ? 5500 : 1050;
+      scene.fog.near = (m === 'bird') ? 1600 : (theme.fogNear || 240);
+      scene.fog.far  = (m === 'bird') ? 5800 : (theme.fogFar || 1050);
 
       if (m !== 'drive') {
         crashBanner.style.display = 'none';
@@ -3621,14 +3726,20 @@
       const ks = pitCfg ? pitCfg.keyS : null;
 
       if (pitCfg && pitLut && ks) {
+        const ps = pitCfg.side || 1;
+        const inW = (ps > 0 ? pProj.leftW : pProj.rightW);
+        const outW = (ps > 0 ? pProj.rightW : pProj.leftW);
+        const pitLatSigned = pitLat * ps; // >0 靠外側車庫, <0 靠內側賽道
+        const entryStart = Math.max(0.01, (ks.outerWallStart || 0.025) - 0.015);
+        const entryEnd = (ks.innerWallStart || 0.12) + 0.06;
         if (!inPitCorridor) {
-          const inEntryMouth = pitS >= 0.01 && pitS <= 0.18 && pitLat >= -pProj.leftW && pitLat <= pProj.rightW + 1.5;
-          if (inEntryMouth && (latOffset * pitCfg.side) > (roadEdge + 0.3)) {
+          const inEntryMouth = pitS >= entryStart && pitS <= entryEnd && pitLatSigned >= -(inW + 1.0) && pitLatSigned <= (outW + 1.5);
+          if (inEntryMouth && (latOffset * ps) > (roadEdge + 0.25)) {
             inPitCorridor = true;
           }
         } else {
-          const outEnd = ks.outerWallEnd || 0.918;
-          if (pitS > outEnd || ((pitS > ks.innerWallEnd || pitS < 0.09) && (latOffset * pitCfg.side) < (roadEdge - 0.2))) {
+          const outEnd = ks.outerWallEnd || 0.96;
+          if (pitS > outEnd || ((pitS > ks.innerWallEnd || pitS < (ks.innerWallStart - 0.03)) && (latOffset * ps) < (roadEdge - 0.2))) {
             inPitCorridor = false;
           }
         }
@@ -4110,7 +4221,7 @@
           renderSectorHud(); pushTelemetry(true);
         }
         if (prevT > 0.9 && drvT < 0.1) {
-          const validFullLap = curLapSectors[0] !== null && curLapSectors[1] !== null && lapTime > 65;
+          const validFullLap = curLapSectors[0] !== null && curLapSectors[1] !== null && lapTime > 50;
           if (validFullLap) {
             const s3Time = Math.max(0, lapTime - curLapSectors[0] - curLapSectors[1]);
             curLapSectors[2] = s3Time;
@@ -4128,10 +4239,13 @@
       }
     }
 
+    let elapsedAnim = 0;
     function animate() {
       requestAnimationFrame(animate);
       const rawDelta = clock.getDelta();
       const delta = Math.min(rawDelta, 0.05);
+      elapsedAnim += delta;
+      if (typeof track.updateLandmarks === 'function') track.updateLandmarks(elapsedAnim);
 
       fpsAccum += rawDelta; frameCount++;
       if (fpsAccum >= 0.25) {
