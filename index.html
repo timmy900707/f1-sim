@@ -494,9 +494,9 @@
           <div class="setup-row">
             <span>引擎聲浪：</span>
             <select id="sel-engine-sound">
-              <option value="v6" selected>2026 V6 油電 (帶電機嘯叫)</option>
-              <option value="v8">經典 V8 (高轉清脆)</option>
-              <option value="v10">傳奇 V10 (撕裂高亢)</option>
+              <option value="v6" selected>2026 V6 (渾厚溫潤・無嘯叫)</option>
+              <option value="v8">經典 V8 (紮實飽滿)</option>
+              <option value="v10">傳奇 V10 (高亢順耳)</option>
             </select>
           </div>
           <div class="setup-row">
@@ -2447,27 +2447,37 @@
     scene.add(carRoot);
 
     // =========================================================================
-    // 5.5 即時 Web Audio 溫潤賽車引擎／輪胎滑移／路緣石音效合成器（防刺耳高頻柔化）
+    // 5.5 即時 Web Audio 溫潤有機賽車引擎合成器（自訂諧波波形＋排氣管共振＋油門呼吸感，零刺耳嘯叫）
     // =========================================================================
     const audioSys = {
       ctx: null, enabled: false, ready: false,
-      engOsc1: null, engOsc2: null, engOsc3: null,
-      engG1: null, engG2: null, engG3: null,
+      curProfile: '',
+      waves: null,
+      engOsc1: null, engOsc2: null,
+      engG1: null, engG2: null,
+      pulseOsc: null, pulseDepth: null,
       engGain: null, engFilter: null,
       exhaustNoiseGain: null, exhaustNoiseFilter: null,
-      mgukOsc: null, mgukGain: null,
       tireGain: null, tireFilter: null,
       rumbleOsc: null, rumbleGain: null
     };
 
-    function makeWarmSatCurve(amount = 2.4) {
-      const n = 256;
-      const curve = new Float32Array(n);
-      for (let i = 0; i < n; i++) {
-        const x = (i * 2) / n - 1;
-        curve[i] = Math.tanh(amount * x) / Math.tanh(amount);
-      }
-      return curve;
+    function buildEnginePeriodicWaves(ctx) {
+      // 用傅立葉係數直接雕刻「溫潤燃燒脈衝」波形，天生不含 >7 次的刺耳鋸齒高頻雜訊
+      const makeWave = (amps) => {
+        const real = new Float32Array(amps.length + 1);
+        const imag = new Float32Array(amps.length + 1);
+        for (let i = 0; i < amps.length; i++) imag[i + 1] = amps[i];
+        return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+      };
+      return {
+        // V6：低中頻飽滿厚實，高次諧波快速滾降
+        v6:  makeWave([1.00, 0.72, 0.42, 0.22, 0.11, 0.05, 0.02]),
+        // V8：中頻紮實有肌肉感，無電子拍頻
+        v8:  makeWave([0.95, 0.80, 0.48, 0.30, 0.16, 0.08, 0.03]),
+        // V10：2、3、5 次諧波突出，帶出歌喉感但完全切掉刮耳尖音
+        v10: makeWave([0.75, 0.92, 0.65, 0.34, 0.22, 0.10, 0.04])
+      };
     }
 
     function initAudioContext() {
@@ -2480,42 +2490,52 @@
       try {
         const ctx = new AC();
         audioSys.ctx = ctx;
+        const waves = buildEnginePeriodicWaves(ctx);
 
-        // 引擎訊號鏈：三振盪器(柔和波形) -> 類比軟飽和(WaveShaper) -> 平滑低通(Q=0.72不尖叫) -> 3.1kHz防刺耳衰減 -> 主音量
-        const engOsc1 = ctx.createOscillator(); engOsc1.type = 'triangle'; // 渾厚底盤基音
-        const engOsc2 = ctx.createOscillator(); engOsc2.type = 'sawtooth'; // 主點火音色（經濾波柔化）
-        const engOsc3 = ctx.createOscillator(); engOsc3.type = 'triangle'; // 順耳高次諧波（用三角波取代刺耳鋸齒波）
-        const engG1 = ctx.createGain(); engG1.gain.value = 0.58;
-        const engG2 = ctx.createGain(); engG2.gain.value = 0.28;
-        const engG3 = ctx.createGain(); engG3.gain.value = 0.22;
+        // 雙鎖相諧波振盪器（完全同相倍頻，徹底消除之前讓人耳煩的失諧拍頻與互調雜訊）
+        const engOsc1 = ctx.createOscillator();
+        const engOsc2 = ctx.createOscillator();
+        engOsc1.setPeriodicWave(waves.v6);
+        engOsc2.setPeriodicWave(waves.v6);
 
-        const shaper = ctx.createWaveShaper();
-        shaper.curve = makeWarmSatCurve(2.2);
-        shaper.oversample = '2x';
+        const engG1 = ctx.createGain(); engG1.gain.value = 0.65;
+        const engG2 = ctx.createGain(); engG2.gain.value = 0.35;
 
+        // 汽缸點火呼吸節奏（輕微振幅調變 AM，讓聲音有機械脈動而不是死板連續音）
+        const amNode = ctx.createGain(); amNode.gain.value = 0.88;
+        const pulseOsc = ctx.createOscillator(); pulseOsc.type = 'sine'; pulseOsc.frequency.value = 35;
+        const pulseDepth = ctx.createGain(); pulseDepth.gain.value = 0.12;
+        pulseOsc.connect(pulseDepth);
+        pulseDepth.connect(amNode.gain);
+        pulseOsc.start();
+
+        // 固定頻率排氣管腔體共振（Formants）：轉速掃過固定管身共鳴才像真實機械排氣
+        const bodyRes = ctx.createBiquadFilter();
+        bodyRes.type = 'peaking'; bodyRes.frequency.value = 240; bodyRes.Q.value = 1.1; bodyRes.gain.value = 3.5;
+        const pipeRes = ctx.createBiquadFilter();
+        pipeRes.type = 'peaking'; pipeRes.frequency.value = 660; pipeRes.Q.value = 1.2; pipeRes.gain.value = 2.8;
+
+        // 隨油門與轉速開合的主低通濾波（Q=0.65 平緩無尖峰）
         const engFilter = ctx.createBiquadFilter();
-        engFilter.type = 'lowpass';
-        engFilter.frequency.value = 1100;
-        engFilter.Q.value = 0.72; // 無共振尖峰，徹底告別鼻音與沙啞刺耳感
+        engFilter.type = 'lowpass'; engFilter.frequency.value = 900; engFilter.Q.value = 0.65;
 
-        // 針對手機喇叭最容易刺耳的 2.8~3.6 kHz 頻段做 -8dB 柔化
-        const antiHarshEQ = ctx.createBiquadFilter();
-        antiHarshEQ.type = 'peaking';
-        antiHarshEQ.frequency.value = 3100;
-        antiHarshEQ.Q.value = 1.1;
-        antiHarshEQ.gain.value = -8.5;
+        // 高頻柔化架（2.2 kHz 以上 -10dB，手機小喇叭久聽完全不累）
+        const softShelf = ctx.createBiquadFilter();
+        softShelf.type = 'highshelf'; softShelf.frequency.value = 2200; softShelf.gain.value = -10.5;
 
         const engGain = ctx.createGain(); engGain.gain.value = 0;
 
-        engOsc1.connect(engG1); engOsc2.connect(engG2); engOsc3.connect(engG3);
-        engG1.connect(shaper); engG2.connect(shaper); engG3.connect(shaper);
-        shaper.connect(engFilter);
-        engFilter.connect(antiHarshEQ);
-        antiHarshEQ.connect(engGain);
+        engOsc1.connect(engG1); engOsc2.connect(engG2);
+        engG1.connect(amNode); engG2.connect(amNode);
+        amNode.connect(bodyRes);
+        bodyRes.connect(pipeRes);
+        pipeRes.connect(engFilter);
+        engFilter.connect(softShelf);
+        softShelf.connect(engGain);
         engGain.connect(ctx.destination);
-        engOsc1.start(); engOsc2.start(); engOsc3.start();
+        engOsc1.start(); engOsc2.start();
 
-        // 共用柔和粉紅噪音緩衝（用於排氣氣流質感＋輪胎摩擦聲）
+        // 柔和粉紅噪音（用於進氣／排氣氣流質感與輪胎擦地聲）
         const bufLen = ctx.sampleRate * 2;
         const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
         const data = noiseBuf.getChannelData(0);
@@ -2525,45 +2545,40 @@
           b0 = 0.997 * b0 + white * 0.029;
           b1 = 0.985 * b1 + white * 0.032;
           b2 = 0.950 * b2 + white * 0.048;
-          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 1.4));
+          data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.14) * 1.35));
         }
 
-        // 排氣管氣流／進氣機械聲（消除純合成器電子蜂鳴感）
         const exhSrc = ctx.createBufferSource();
         exhSrc.buffer = noiseBuf; exhSrc.loop = true;
         const exhaustNoiseFilter = ctx.createBiquadFilter();
-        exhaustNoiseFilter.type = 'bandpass'; exhaustNoiseFilter.frequency.value = 420; exhaustNoiseFilter.Q.value = 1.4;
+        exhaustNoiseFilter.type = 'bandpass'; exhaustNoiseFilter.frequency.value = 380; exhaustNoiseFilter.Q.value = 1.2;
         const exhaustNoiseGain = ctx.createGain(); exhaustNoiseGain.gain.value = 0;
         exhSrc.connect(exhaustNoiseFilter); exhaustNoiseFilter.connect(exhaustNoiseGain);
         exhaustNoiseGain.connect(ctx.destination);
         exhSrc.start();
 
-        // 2026 MGU-K 微量電機聲（壓低頻率與音量，溫和不刮耳）
-        const mgukOsc = ctx.createOscillator(); mgukOsc.type = 'sine';
-        const mgukGain = ctx.createGain(); mgukGain.gain.value = 0;
-        mgukOsc.connect(mgukGain); mgukGain.connect(ctx.destination);
-        mgukOsc.start();
-
         // 輪胎滑移摩擦聲（柔和帶通濾波，聽得見極限但不尖銳）
         const tireSrc = ctx.createBufferSource();
         tireSrc.buffer = noiseBuf; tireSrc.loop = true;
         const tireFilter = ctx.createBiquadFilter();
-        tireFilter.type = 'bandpass'; tireFilter.frequency.value = 920; tireFilter.Q.value = 2.6;
+        tireFilter.type = 'bandpass'; tireFilter.frequency.value = 860; tireFilter.Q.value = 2.4;
         const tireGain = ctx.createGain(); tireGain.gain.value = 0;
         tireSrc.connect(tireFilter); tireFilter.connect(tireGain); tireGain.connect(ctx.destination);
         tireSrc.start();
 
         // 路緣石與砂池低頻震動聲
-        const rumbleOsc = ctx.createOscillator(); rumbleOsc.type = 'triangle'; rumbleOsc.frequency.value = 34;
-        const rumbleFilter = ctx.createBiquadFilter(); rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.value = 110;
+        const rumbleOsc = ctx.createOscillator(); rumbleOsc.type = 'triangle'; rumbleOsc.frequency.value = 32;
+        const rumbleFilter = ctx.createBiquadFilter(); rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.value = 105;
         const rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0;
         rumbleOsc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(ctx.destination);
         rumbleOsc.start();
 
         Object.assign(audioSys, {
-          engOsc1, engOsc2, engOsc3, engG1, engG2, engG3, engGain, engFilter,
+          waves, curProfile: 'v6',
+          engOsc1, engOsc2, engG1, engG2, pulseOsc, pulseDepth,
+          engGain, engFilter,
           exhaustNoiseGain, exhaustNoiseFilter,
-          mgukOsc, mgukGain, tireGain, tireFilter, rumbleOsc, rumbleGain, ready: true
+          tireGain, tireFilter, rumbleOsc, rumbleGain, ready: true
         });
       } catch (_) {}
     }
@@ -2576,8 +2591,8 @@
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(105, now);
-        osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
+        osc.frequency.setValueAtTime(100, now);
+        osc.frequency.exponentialRampToValueAtTime(26, now + 0.18);
         gain.gain.setValueAtTime(Math.min(0.24, intensity * 0.20), now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.connect(gain); gain.connect(ctx.destination);
@@ -2591,79 +2606,76 @@
       if (!audioSys.enabled || paused || (mode !== 'drive' && mode !== 'car')) {
         audioSys.engGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.exhaustNoiseGain.gain.setTargetAtTime(0, now, 0.05);
-        audioSys.mgukGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.tireGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.rumbleGain.gain.setTargetAtTime(0, now, 0.05);
         return;
       }
 
-      // 溫潤耐聽型賽車音色：保留低中頻排氣厚度，嚴格壓制 >2kHz 刺耳高頻
       const snd = setup.engineSound || 'v6';
+      if (audioSys.curProfile !== snd && audioSys.waves && audioSys.waves[snd]) {
+        audioSys.engOsc1.setPeriodicWave(audioSys.waves[snd]);
+        audioSys.engOsc2.setPeriodicWave(audioSys.waves[snd]);
+        audioSys.curProfile = snd;
+      }
+
       const rpmNorm = Math.max(0, Math.min(1, (rpm - 4000) / 9000));
-      let f1, f2, f3, cutFreq, exhFreq, exhVol, mgukVol = 0, mgukFreq = 900;
+      let f1, f2, pulseF, cutFreq, exhFreq, exhVol;
 
       if (snd === 'v10') {
-        // 溫潤 V10 歌喉：基音 190~540 Hz，主諧波 380~1080 Hz（三角波主導，高亢但不刺耳）
-        f1 = 185 + rpmNorm * 355;
-        f2 = f1 * 1.503;                // 微失諧五度泛音，帶出 V10 標誌性合唱感
-        f3 = f1 * 2.002;                // 平滑八度高音，最高不超過 ~1.1kHz
-        cutFreq = 900 + rpmNorm * 1250 + thr * 350;
-        exhFreq = 520 + rpmNorm * 650;
-        exhVol = 0.022 + thr * 0.024;
-        audioSys.engG1.gain.setTargetAtTime(0.50, now, 0.04);
-        audioSys.engG2.gain.setTargetAtTime(0.24, now, 0.04);
-        audioSys.engG3.gain.setTargetAtTime(0.32, now, 0.04);
+        // 傳奇 V10：平滑高亢的歌喉音色（最高約 920 Hz，濾波柔和不刮耳）
+        f1 = 175 + rpmNorm * 285;
+        f2 = f1 * 2.0;
+        pulseF = 28 + rpmNorm * 38;
+        cutFreq = 680 + rpmNorm * 920 + thr * 420;
+        exhFreq = 460 + rpmNorm * 520;
+        exhVol = 0.006 + thr * 0.022;
+        audioSys.engG1.gain.setTargetAtTime(0.54, now, 0.04);
+        audioSys.engG2.gain.setTargetAtTime(0.46, now, 0.04);
       } else if (snd === 'v8') {
-        // 紮實 V8 咆哮：基音 145~415 Hz，清脆中頻不刮耳
-        f1 = 145 + rpmNorm * 270;
-        f2 = f1 * 1.996;
-        f3 = f1 * 1.498;
-        cutFreq = 760 + rpmNorm * 1050 + thr * 320;
-        exhFreq = 420 + rpmNorm * 520;
-        exhVol = 0.026 + thr * 0.026;
-        audioSys.engG1.gain.setTargetAtTime(0.56, now, 0.04);
-        audioSys.engG2.gain.setTargetAtTime(0.28, now, 0.04);
-        audioSys.engG3.gain.setTargetAtTime(0.20, now, 0.04);
-      } else {
-        // 2026 V6 渦輪油電：厚實低中頻排氣（105~305 Hz 基音＋210~610 Hz 點火主體），絕不沙啞尖叫
-        f1 = (rpm / 60) * 1.5;          // 105 ~ 325 Hz 渾厚排氣本體
-        f2 = f1 * 2.004;                // 210 ~ 650 Hz 實際六缸點火頻率
-        f3 = f1 * 0.996;                // 雙缸列微失諧厚度
-        cutFreq = 520 + rpmNorm * 820 + thr * 360;
-        exhFreq = 320 + rpmNorm * 420;
-        exhVol = 0.030 + thr * 0.030;
+        // 經典 V8：中低頻紮實飽滿，收放油門層次分明
+        f1 = 135 + rpmNorm * 235;
+        f2 = f1 * 2.0;
+        pulseF = 24 + rpmNorm * 32;
+        cutFreq = 560 + rpmNorm * 780 + thr * 380;
+        exhFreq = 380 + rpmNorm * 440;
+        exhVol = 0.007 + thr * 0.024;
         audioSys.engG1.gain.setTargetAtTime(0.62, now, 0.04);
-        audioSys.engG2.gain.setTargetAtTime(0.26, now, 0.04);
-        audioSys.engG3.gain.setTargetAtTime(0.28, now, 0.04);
-        // 極輕微的 MGU-K 電機聲（壓在 650~1650 Hz 舒適區，不再刺耳）
-        const ersActive = (spdAbs > 16 && (thr > 0.25 || brakePedal > 0.25)) ? 1 : 0.15;
-        mgukFreq = 620 + Math.min(1050, spdAbs * 11) + rpmNorm * 180;
-        mgukVol = 0.0055 * ersActive * Math.min(1, spdAbs / 40);
+        audioSys.engG2.gain.setTargetAtTime(0.38, now, 0.04);
+      } else {
+        // 2026 V6：純粹渾厚排氣本體（徹底移除刺耳的飛機哨音）
+        f1 = 98 + rpmNorm * 172;       // 98 ~ 270 Hz 沉穩排氣低音
+        f2 = f1 * 2.0;                 // 196 ~ 540 Hz 六缸點火主體
+        pulseF = 20 + rpmNorm * 26;
+        cutFreq = 420 + rpmNorm * 620 + thr * 360;
+        exhFreq = 300 + rpmNorm * 380;
+        exhVol = 0.008 + thr * 0.026;
+        audioSys.engG1.gain.setTargetAtTime(0.68, now, 0.04);
+        audioSys.engG2.gain.setTargetAtTime(0.32, now, 0.04);
       }
 
       audioSys.engOsc1.frequency.setTargetAtTime(f1, now, 0.025);
       audioSys.engOsc2.frequency.setTargetAtTime(f2, now, 0.025);
-      audioSys.engOsc3.frequency.setTargetAtTime(f3, now, 0.025);
-      audioSys.engFilter.frequency.setTargetAtTime(cutFreq, now, 0.03);
-      const shiftDip = shiftTimer > 0 ? 0.58 : 1.0;
-      const vol = (0.046 + thr * 0.042 + rpmNorm * 0.018) * shiftDip;
-      audioSys.engGain.gain.setTargetAtTime(vol, now, 0.035);
+      audioSys.pulseOsc.frequency.setTargetAtTime(pulseF, now, 0.04);
+      audioSys.pulseDepth.gain.setTargetAtTime(0.08 + thr * 0.08, now, 0.04);
+
+      // 收油滑行時自動收暗濾波、降低音量，進彎煞車時讓耳朵自然放鬆（真實油門呼吸感）
+      audioSys.engFilter.frequency.setTargetAtTime(cutFreq, now, 0.035);
+      const shiftDip = shiftTimer > 0 ? 0.52 : 1.0;
+      const vol = (0.022 + thr * 0.052 + rpmNorm * 0.012) * shiftDip;
+      audioSys.engGain.gain.setTargetAtTime(vol, now, 0.04);
 
       audioSys.exhaustNoiseFilter.frequency.setTargetAtTime(exhFreq, now, 0.04);
       audioSys.exhaustNoiseGain.gain.setTargetAtTime(exhVol * shiftDip, now, 0.04);
 
-      audioSys.mgukOsc.frequency.setTargetAtTime(mgukFreq, now, 0.035);
-      audioSys.mgukGain.gain.setTargetAtTime(mgukVol, now, 0.045);
-
       // 輪胎滑移擦地聲（超過 64% 抓地力負載時柔和浮現）
       const squealAmt = spdAbs > 6 ? Math.max(0, (slipRatio - 0.64) / 0.42) : 0;
-      audioSys.tireFilter.frequency.setTargetAtTime(780 + squealAmt * 340, now, 0.04);
-      audioSys.tireGain.gain.setTargetAtTime(Math.min(0.085, squealAmt * 0.075), now, 0.04);
+      audioSys.tireFilter.frequency.setTargetAtTime(760 + squealAmt * 300, now, 0.04);
+      audioSys.tireGain.gain.setTargetAtTime(Math.min(0.080, squealAmt * 0.070), now, 0.04);
 
       // 路緣石／砂池低頻聲
-      let rVol = 0, rFreq = 32;
-      if (surf === 'KERB' && spdAbs > 4) { rVol = 0.070; rFreq = 22 + Math.min(34, spdAbs * 0.55); }
-      else if (surf === 'GRAVEL' && spdAbs > 2) { rVol = 0.085; rFreq = 18 + Math.random() * 12; }
+      let rVol = 0, rFreq = 30;
+      if (surf === 'KERB' && spdAbs > 4) { rVol = 0.068; rFreq = 22 + Math.min(32, spdAbs * 0.5); }
+      else if (surf === 'GRAVEL' && spdAbs > 2) { rVol = 0.080; rFreq = 18 + Math.random() * 10; }
       audioSys.rumbleOsc.frequency.setTargetAtTime(rFreq, now, 0.03);
       audioSys.rumbleGain.gain.setTargetAtTime(rVol, now, 0.04);
     }
