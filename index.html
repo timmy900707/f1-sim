@@ -16,6 +16,21 @@
       -webkit-user-select: none; user-select: none;
       -webkit-touch-callout: none;
     }
+    #app-stage {
+      position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
+    }
+    #app-stage.force-landscape-cw {
+      inset: auto; top: 50%; left: 50%;
+      width: 100vh; height: 100vw;
+      transform: translate(-50%, -50%) rotate(90deg);
+      transform-origin: center center;
+    }
+    #app-stage.force-landscape-ccw {
+      inset: auto; top: 50%; left: 50%;
+      width: 100vh; height: 100vw;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      transform-origin: center center;
+    }
 
     /* ===== Desktop Panels ===== */
     #left-dock {
@@ -320,6 +335,7 @@
   </style>
 </head>
 <body>
+  <div id="app-stage">
   <div id="crash-vignette"></div>
   <div id="aero-alert"></div>
   <div id="brake-alert">🔴 BRAKE! 減速進彎</div>
@@ -469,6 +485,13 @@
             </select>
           </div>
           <div class="setup-row">
+            <span>手機鎖定橫向：</span>
+            <select id="sel-lock-land">
+              <option value="on" selected>開啟 (大傾角不跳直屏)</option>
+              <option value="off">關閉 (跟隨系統旋轉)</option>
+            </select>
+          </div>
+          <div class="setup-row">
             <span>煞車輔助：</span>
             <select id="sel-brake-assist">
               <option value="off">無 (看路邊距離牌)</option>
@@ -604,6 +627,7 @@
   </div>
 
   <div id="fps-box">FPS: --</div>
+  </div>
 
   <script type="importmap">
     {
@@ -720,6 +744,7 @@
       steer: 1.0,
       gyroRange: 34,         // 手機陀螺儀滿舵角度 (deg)
       autoGas: false,        // 手機自動油門模式
+      lockLandscape: true,   // 手機駕駛時鎖定橫向（防止大傾角跳直屏）
       aeroMode: 'manual',    // 'manual' | 'auto' | 'off'
       steerAssist: 'off',    // 預設純手動＋速度阻尼，告別軌道車！
       brakeAssist: 'cue',    // 'off' | 'cue' | 'low'
@@ -947,13 +972,14 @@
     const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 8000);
     camera.position.copy(birdCamPos);
 
+    const appStage = document.getElementById('app-stage');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.35 : 1.75));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = theme.exposure || 1.06;
     renderer.shadowMap.enabled = false;
-    document.body.appendChild(renderer.domElement);
+    appStage.insertBefore(renderer.domElement, appStage.firstChild);
 
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -1199,13 +1225,13 @@
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
       if (theme.isStreet) {
-        // 拉斯維加斯街道賽深色柏油逃生道＋低調紅藍 FIA 邊線
-        ctx.fillStyle = '#242934';
+        // 拉斯維加斯街道賽夜燈照射柏油逃生道＋明亮紅藍 FIA 邊線
+        ctx.fillStyle = '#333b4a';
         ctx.fillRect(0, 0, 512, 512);
-        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 22, 512);
-        ctx.fillStyle = '#2563eb'; ctx.fillRect(22, 0, 18, 512);
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.14)';
-        for (let y = 0; y < 512; y += 128) ctx.fillRect(90, y, 360, 14);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(0, 0, 24, 512);
+        ctx.fillStyle = '#3b82f6'; ctx.fillRect(24, 0, 20, 512);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.24)';
+        for (let y = 0; y < 512; y += 128) ctx.fillRect(90, y, 360, 16);
       } else {
         // 真實 Spa 平行紅／黃／深灰柏油緩衝區貼圖
         ctx.fillStyle = '#464c56';
@@ -1241,19 +1267,19 @@
       c.width = 512; c.height = 128;
       const ctx = c.getContext('2d');
       if (theme.isStreet) {
-        // 拉斯維加斯街道賽 FIA 混凝土護牆＋夜間 F1 / Heineken / Pirelli 亮色看板
-        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 512, 128);
-        ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 6, 168, 66);
-        ctx.fillStyle = '#f8fafc'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
+        // 拉斯維加斯街道賽 2,000-lux 夜燈下明亮 FIA 混凝土護牆＋高對比招牌看板
+        ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 6, 168, 66);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText('LAS VEGAS', 84, 48);
-        ctx.fillStyle = '#047857'; ctx.fillRect(172, 6, 168, 66);
-        ctx.fillStyle = '#f8fafc'; ctx.fillText('HEINEKEN', 256, 48);
+        ctx.fillStyle = '#059669'; ctx.fillRect(172, 6, 168, 66);
+        ctx.fillStyle = '#ffffff'; ctx.fillText('HEINEKEN', 256, 48);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(344, 6, 168, 66);
-        ctx.fillStyle = '#facc15'; ctx.fillText('PIRELLI', 428, 48);
-        // 底部 FIA 淺灰混凝土防撞基座
-        ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 74, 512, 54);
-        ctx.fillStyle = '#475569'; ctx.fillRect(0, 114, 512, 14);
-        ctx.fillStyle = 'rgba(15,23,42,0.3)';
+        ctx.fillStyle = '#fde047'; ctx.fillText('PIRELLI', 428, 48);
+        // 底部明亮 FIA 淺灰混凝土防撞基座（夜間邊界更清晰好抓極限）
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 74, 512, 54);
+        ctx.fillStyle = '#64748b'; ctx.fillRect(0, 114, 512, 14);
+        ctx.fillStyle = 'rgba(15,23,42,0.22)';
         for (let x = 0; x < 512; x += 64) ctx.fillRect(x, 74, 3, 54);
       } else {
         // 直道賽道護欄：金屬底座＋簡約 F1 場邊看板色塊
@@ -1564,30 +1590,44 @@
         if (!isMin) continue;
         if (heavyCorners.length > 0 && Math.abs(k - heavyCorners[heavyCorners.length - 1]) < 90) continue;
 
-        // 往前 180m 檢查進彎前速度是否明顯高於彎心速度（至少掉速 60 km/h）
-        const kBefore = (k - Math.round(180 / ds) + lutSize) % lutSize;
+        // 往回只找到「緊鄰這個彎前的最高速峰值」就停止（絕不跨過前一個慢彎造成誤判！）
         let vApproach = vApex;
-        for (let s = 0; s < Math.round(180 / ds); s += 4) {
+        const maxSteps = Math.round(210 / ds);
+        for (let s = 2; s < maxSteps; s += 2) {
           const v = lutSpeedMps[(k - s + lutSize) % lutSize];
           if (v > vApproach) vApproach = v;
+          else if (v < vApproach - 1.5) break;
         }
-        if ((vApproach - vApex) * 3.6 >= 60) {
+        if ((vApproach - vApex) * 3.6 >= 75) {
           heavyCorners.push(k);
         }
       }
 
       heavyCorners.forEach((kApex) => {
-        // 往回找入彎起點（曲率剛開始顯著增加處，約在 Apex 前 20~40m）
+        const vApex = lutSpeedMps[kApex];
         let kEntry = (kApex - Math.round(22 / ds) + lutSize) % lutSize;
-        // 判斷彎向，把距離牌插在入彎「外側」（車手視線正前方）
-        const turnSign = lutSignedKappa[kApex] >= 0 ? -1 : 1; // 右彎插左側(-1)，左彎插右側(+1)
+        const turnSign = lutSignedKappa[kApex] >= 0 ? -1 : 1;
 
         [150, 100, 50].forEach((distM) => {
           const kPos = (kEntry - Math.round(distM / ds) + lutSize) % lutSize;
+          // 若該距離點已經退到上一個更慢的彎道內，跳過該塊距離牌
+          if (lutSpeedMps[kPos] < vApex + 4.0) return;
+
+          const tPos = kPos / lutSize;
+          let sideUse = turnSign;
+          // 若該塊牌子剛好落在維修道出入口開口側，自動移到對側（絕不擋進站／出站口！）
+          if (pitCfg && sideUse === pitCfg.side) {
+            const inOpen = inWrappedRange(tPos, pitCfg.entryOpenStartT, pitCfg.entryOpenEndT)
+              || inWrappedRange(tPos, pitCfg.exitOpenStartT, pitCfg.exitOpenEndT)
+              || (pitCfg.exitMergeT && inWrappedRange(tPos, pitCfg.exitMergeT[0], pitCfg.exitMergeT[1]))
+              || (pitCfg.entryMergeT && inWrappedRange(tPos, pitCfg.entryMergeT[0], pitCfg.entryMergeT[1]));
+            if (inOpen) sideUse = -sideUse;
+          }
+
           const p = lutPos[kPos], tan = lutTan[kPos], r = lutRight[kPos];
-          const wallD = turnSign < 0 ? lutLeftWall[kPos] : lutRightWall[kPos];
+          const wallD = sideUse < 0 ? lutLeftWall[kPos] : lutRightWall[kPos];
           const isTightWall = (wallD - halfRoad) < 2.6;
-          const off = (isTightWall ? (wallD + 0.45) : Math.min(wallD - 1.2, halfRoad + 2.0)) * turnSign;
+          const off = (isTightWall ? (wallD + 0.45) : Math.min(wallD - 1.2, halfRoad + 2.0)) * sideUse;
           const boardY = isTightWall ? 2.15 : 1.55;
 
           const group = new THREE.Group();
@@ -2336,16 +2376,39 @@
       const yaw = Math.atan2(tan.x, tan.z);
       const s = -gs.side;
 
+      const palettes = {
+        gold:   { t1: 0xd97706, t2: 0xb45309, led: 0xfacc15 },
+        blue:   { t1: 0x0284c7, t2: 0x0369a1, led: 0x38bdf8 },
+        purple: { t1: 0x9333ea, t2: 0x7e22ce, led: 0xe879f9 },
+        red:    { t1: 0xb91c1c, t2: 0x991b1b, led: 0xf87171 }
+      };
+      const pal = palettes[gs.color] || palettes.red;
+
       const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(11, 4.5, gs.length), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+      const base = new THREE.Mesh(new THREE.BoxGeometry(11, 4.5, gs.length), new THREE.MeshLambertMaterial({ color: theme.isNight ? 0x334155 : 0x475569 }));
       base.position.set(0, 2.25, 0);
-      const tier1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
+      const tier1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: pal.t1 }));
       tier1.position.set(s * 0.9, 5.8, 0);
-      const tier2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+      const tier2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: pal.t2 }));
       tier2.position.set(s * 2.3, 8.4, 0);
       const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.6, gs.length + 2), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
       roof.position.set(-s * 0.5, 12.6, 0);
       g.add(base, tier1, tier2, roof);
+
+      if (theme.isNight) {
+        // 夜賽看台：前緣發光分區主題 LED 燈帶＋頂棚照明燈管
+        const ledTrim = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.55, gs.length + 2.2),
+          new THREE.MeshBasicMaterial({ color: pal.led })
+        );
+        ledTrim.position.set(-s * 6.9, 12.6, 0);
+        const underLit = new THREE.Mesh(
+          new THREE.BoxGeometry(0.35, 0.45, gs.length - 2),
+          new THREE.MeshBasicMaterial({ color: 0xfef3c7 })
+        );
+        underLit.position.set(-s * 5.6, 4.3, 0);
+        g.add(ledTrim, underLit);
+      }
 
       const dist = wallD + (gs.extra || 10);
       g.position.set(p.x + r.x * gs.side * dist, p.y - 0.6, p.z + r.z * gs.side * dist);
@@ -2983,10 +3046,47 @@
       }
     }
 
+    let landscapeLocked = false;
+    let lastLandAngle = 90; // 90 = 瀏海在左, -90/270 = 瀏海在右
+
+    function recordLandscapeAngle() {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (w >= h) {
+        let ang = (screen.orientation && typeof screen.orientation.angle === 'number')
+          ? screen.orientation.angle
+          : (typeof window.orientation === 'number' ? window.orientation : 90);
+        if (ang === 270 || ang === -90) lastLandAngle = -90;
+        else lastLandAngle = 90;
+      }
+    }
+
+    function applyViewportLayout() {
+      const w = window.innerWidth, h = window.innerHeight;
+      recordLandscapeAngle();
+      const forceLand = !!(mobInput.active && landscapeLocked && setup.lockLandscape && h > w);
+      appStage.classList.toggle('force-landscape-cw', forceLand && lastLandAngle === 90);
+      appStage.classList.toggle('force-landscape-ccw', forceLand && lastLandAngle !== 90);
+      const viewW = forceLand ? h : w;
+      const viewH = forceLand ? w : h;
+      camera.aspect = viewW / Math.max(1, viewH);
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewW, viewH, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
+    }
+
     async function enableMobileGyroAndAudio() {
       initAudioContext();
       audioSys.enabled = true;
       updateAudioBtnUI();
+      // 啟動後自動鎖定橫向（Android/支援瀏覽器鎖硬體，iOS 啟用軟體防跳直屏＋永久關閉豎屏遮罩）
+      landscapeLocked = true;
+      document.getElementById('portrait-overlay').classList.remove('enabled');
+      if (setup.lockLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+        try { await screen.orientation.lock('landscape'); } catch (_) {}
+      }
+      applyViewportLayout();
+
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         try {
           const perm = await DeviceMotionEvent.requestPermission();
@@ -3111,6 +3211,7 @@
       document.getElementById('sl-gyro-range').value = setup.gyroRange;
       document.getElementById('lbl-gyro-range').textContent = `${setup.gyroRange}°`;
       document.getElementById('sel-auto-gas').value = setup.autoGas ? 'on' : 'off';
+      document.getElementById('sel-lock-land').value = setup.lockLandscape ? 'on' : 'off';
       document.getElementById('sel-brake-assist').value = setup.brakeAssist;
       document.getElementById('sel-racing-line').value = setup.racingLine ? 'on' : 'off';
       document.getElementById('sel-esp').value = setup.esp;
@@ -3141,6 +3242,11 @@
       saveSetup();
     };
     document.getElementById('sel-auto-gas').onchange = (e) => { setup.autoGas = (e.target.value === 'on'); saveSetup(); };
+    document.getElementById('sel-lock-land').onchange = (e) => {
+      setup.lockLandscape = (e.target.value === 'on');
+      saveSetup();
+      applyViewportLayout();
+    };
     document.getElementById('sel-brake-assist').onchange = (e) => { setup.brakeAssist = e.target.value; saveSetup(); };
     document.getElementById('sel-racing-line').onchange = (e) => {
       setup.racingLine = (e.target.value === 'on');
@@ -4427,11 +4533,9 @@
       renderer.render(scene, camera);
     }
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.addEventListener('resize', applyViewportLayout);
+    window.addEventListener('orientationchange', () => setTimeout(applyViewportLayout, 60));
+    applyViewportLayout();
 
     animate();
   </script>

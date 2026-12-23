@@ -51,9 +51,7 @@ const runoffZones = [
 const trackConfig = {
   id: 'lasvegas',
   name: 'Las Vegas Strip',
-  // Official S1 / S2 splits (S1 ends before T5, S2 ends past T12 onto The Strip)
   sectors: [0.240, 0.545],
-  // 2026 Straight Mode zones (Koval Lane, Sands Ave, The Strip, Harmon Ave -> Pit Straight)
   straightZones: [
     [0.095, 0.232], // Koval Lane straight (T4 -> T5)
     [0.365, 0.495], // Sands Ave (T9 -> T12)
@@ -61,7 +59,6 @@ const trackConfig = {
     [0.845, 1.000], // Harmon Ave -> T17 -> Pit Straight
     [0.000, 0.022]  // Pit Straight to T1 braking
   ],
-  // Realistic FIA Grade 1 street-circuit width (12.0m asphalt + 2x1.0m kerbs = 14.0m total)
   road: {
     totalWidth: 14.0,
     kerbStart: 5.9,
@@ -71,61 +68,57 @@ const trackConfig = {
   theme: {
     isNight: true,
     isStreet: true,
-    skyColor: 0x050914,
-    fogColor: 0x090f22,
-    fogNear: 240,
-    fogFar: 1350,
+    exposure: 1.20,
+    skyColor: 0x070d1e,
+    fogColor: 0x101830,
+    fogNear: 460,
+    fogFar: 2250,
     skyGradient: [
-      [0.00, '#02040a'],
-      [0.32, '#060c1f'],
-      [0.47, '#111936'],
-      [0.51, '#1e1b4b'],
-      [0.55, '#131624'],
-      [1.00, '#0b0e17']
+      [0.00, '#030612'],
+      [0.30, '#09122b'],
+      [0.46, '#172348'],
+      [0.51, '#28245e'],
+      [0.56, '#1b2036'],
+      [1.00, '#121624']
     ],
+    // 2,000-lux F1 stadium night-race illumination (bright crisp asphalt & walls, dark night sky)
     lights: {
-      hemiSky: 0x94a3b8,
-      hemiGround: 0x1e293b,
-      hemiInt: 1.05,
-      sunColor: 0xe0f2fe,
-      sunInt: 1.55,
-      rimColor: 0xfde68a,
-      rimInt: 0.55
+      hemiSky: 0xe0f2fe,
+      hemiGround: 0x475569,
+      hemiInt: 1.80,
+      sunColor: 0xf8fafc,
+      sunInt: 2.35,
+      rimColor: 0xfef3c7,
+      rimInt: 0.90
     },
-    asphaltColor: '#252a33',
-    kerbA: '#dc2626',
+    asphaltColor: '#3f4756',
+    kerbA: '#ef4444',
     kerbB: '#f8fafc',
-    grassColor: 0x161a24,
-    forestColor: 0x11151f,
-    ridgeColor: 0x1c2130,
-    runoffGrass: 0x1b202c,
-    runoffAsphalt: 0x262b35,
-    runoffStripA: 0xdc2626,
-    runoffStripB: 0x2563eb,
-    runoffGravel: 0x262b35,
-    treePalette: [0x14532d, 0x166534]
+    grassColor: 0x222938,
+    forestColor: 0x1a202e,
+    ridgeColor: 0x283244,
+    runoffGrass: 0x262e3e,
+    runoffAsphalt: 0x353d4c,
+    runoffStripA: 0xef4444,
+    runoffStripB: 0x3b82f6,
+    runoffGravel: 0x353d4c,
+    treePalette: [0x15803d, 0x16a34a]
   },
   terrain: {
-    size: 4200,
+    size: 4600,
     baseRise: 2,
     waveAmp1: 1.5,
     waveAmp2: 0.8,
     waveAmp3: 0.4,
     hasTrees: false
   },
-  // Real Las Vegas Grand Prix Plaza Pit Building: ~274m straight corridor, 30.5m (100ft) deep, 19.5m tall (3 stories + terrace), 11 teams (2026)
   pitBuilding: { sCenter: 0.4158, side: -1, length: 274, depth: 30.5, height: 19.5, garages: 11, gapFromEdge: 0.7, style: 'vegas' },
-  // Independent LEFT-SIDE Pit Lane (side = -1):
-  // - Entry peels off directly inside T17 apex (~7m wide)
-  // - Main Pit Lane: 12.5m wide (5.0m Fast Lane + 7.5m Working Lane) with 5.15m (>=4m FIA) pit-wall separation
-  // - Exit wraps cleanly inside T1 (9.0m wide for side-by-side practice starts)
   pitLane: {
     side: -1,
     width: 12.5,
     speedLimitKmh: 80,
-    boxLat: -3.6,       // Centered inside the 7.5m working lane (left side near garages)
-    fastLineLat: 0.2,   // Red divider between 7.5m working lane (left) and 5.0m fast lane (right)
-    // Main track LEFT guardrail opens seamlessly where pit outer wall meets it (0.9665 -> 0.0691)
+    boxLat: -3.6,
+    fastLineLat: 0.2,
     entryOpenStartT: 0.9665,
     entryOpenEndT: 0.0691,
     exitOpenStartT: 0.0691,
@@ -144,7 +137,6 @@ const trackConfig = {
       limitEnd: 0.700
     }
   },
-  // 20 staggered F1 Grid Boxes (P1 on RIGHT/clean side, ~212m to T1 turn-in)
   grid: {
     count: 20,
     startBackM: 14,
@@ -152,15 +144,28 @@ const trackConfig = {
     latOffset: 2.75,
     poleSide: 1
   },
-  // Real Las Vegas Grandstands (extra >= 12m to guarantee > 5m clearance behind catch fence & floodlight poles)
+  // Full Official Las Vegas GP Grandstands (matched to official circuit seating map: PG1-5, HG1/HG3, SG1-8, Bellagio)
   grandstands: [
-    { name: 'Main Grandstand',       t: 0.008, side:  1, length: 175, extra: 13 },
-    { name: 'East Harmon Zone',      t: 0.948, side:  1, length: 95,  extra: 13 },
-    { name: 'T3/T4 Koval Stand',     t: 0.075, side: -1, length: 75,  extra: 13 },
-    { name: 'Sphere Zone South',     t: 0.282, side:  1, length: 95,  extra: 13 },
-    { name: 'Sphere Zone East',      t: 0.325, side:  1, length: 70,  extra: 13 },
-    { name: 'Bellagio Fountain Club',t: 0.755, side:  1, length: 110, extra: 13 },
-    { name: 'T14 Chicane Stand',     t: 0.835, side:  1, length: 70,  extra: 14 }
+    // Heineken Silver Main Grandstand (Gold/Yellow)
+    { name: 'PG1 Main Grandstand',    t: 0.008, side:  1, length: 210, extra: 14, color: 'gold' },
+    { name: 'PG2 Turn 2 Stand',       t: 0.060, side:  1, length:  58, extra: 13, color: 'gold' },
+    { name: 'PG3 Turn 3 Stand',       t: 0.075, side:  1, length:  36, extra: 13, color: 'gold' },
+    { name: 'PG4 Turn 3-4 Stand',     t: 0.088, side:  1, length:  34, extra: 13, color: 'gold' },
+    { name: 'PG5 Turn 4 Stand',       t: 0.102, side:  1, length:  36, extra: 13, color: 'gold' },
+    // Grandstand West Harmon (Purple, inside/left of Harmon Ave approaching T17)
+    { name: 'HG1 West Harmon South',  t: 0.885, side: -1, length:  72, extra: 13, color: 'purple' },
+    { name: 'HG3 West Harmon North',  t: 0.938, side: -1, length:  85, extra: 13, color: 'purple' },
+    // Grandstand T-Mobile / Sphere Zone (Blue/Cyan)
+    { name: 'SG1 Sphere Straight',    t: 0.272, side:  1, length:  92, extra: 13, color: 'blue' },
+    { name: 'SG2 Sphere T6 Entry',    t: 0.296, side:  1, length:  48, extra: 13, color: 'blue' },
+    { name: 'SG3 Sphere T6 Apex',     t: 0.309, side:  1, length:  42, extra: 13, color: 'blue' },
+    { name: 'SG4 Sphere T7',          t: 0.320, side:  1, length:  38, extra: 13, color: 'blue' },
+    { name: 'SG5 Sphere T7-T8',       t: 0.336, side:  1, length:  38, extra: 14, color: 'blue' },
+    { name: 'SG6 Sphere T8-T9',       t: 0.348, side:  1, length:  38, extra: 14, color: 'blue' },
+    { name: 'SG7 Sphere T9 Exit',     t: 0.362, side:  1, length:  42, extra: 13, color: 'blue' },
+    { name: 'SG8 Sphere Inner',       t: 0.276, side: -1, length:  56, extra: 13, color: 'blue' },
+    // Bellagio Fountain Club
+    { name: 'Bellagio Fountain Club', t: 0.755, side:  1, length: 105, extra: 13, color: 'gold' }
   ],
   gantries: [],
   noTreeZones: []
@@ -242,7 +247,7 @@ export function buildTrackData() {
   }
   sx[M] = sx[0]; sz[M] = sz[0];
 
-  // 2. Re-parameterize uniformly by arc length to lutSize = 4000 & shift Start/Finish back 116m to match real Pit Building S/F line
+  // 2. Arc-length LUT (4000 pts) & shift Start/Finish back 116m to match real Pit Building S/F line
   const sCum = new Float64Array(M + 1);
   for (let i = 1; i <= M; i++) {
     sCum[i] = sCum[i - 1] + Math.hypot(sx[i] - sx[i - 1], sz[i] - sz[i - 1]);
@@ -310,7 +315,6 @@ export function buildTrackData() {
     lutSignedKappa[k] = (turnRight >= 0 ? 1 : -1) * kappa;
   }
 
-  // Street circuit tight walls (8.4m) + asphalt runoff pockets + seamless paved pit-wall separation island (~12.6m left along pit straight)
   const baseWall = 8.4;
   const rawLeftWall = new Float32Array(lutSize).fill(baseWall);
   const rawRightWall = new Float32Array(lutSize).fill(baseWall);
@@ -319,7 +323,6 @@ export function buildTrackData() {
 
   for (let k = 0; k < lutSize; k++) {
     const t = k / lutSize;
-    // Pave the 4m+ FIA pit-wall island flush with dark asphalt between main track and pit lane (zero sunken trench!)
     if (t >= 0.974 || t <= 0.060) {
       rawLeftWall[k] = Math.max(rawLeftWall[k], 13.0);
     }
@@ -358,7 +361,6 @@ export function buildTrackData() {
   adaptiveIndices.push(0);
 
   // Independent DEAD-STRAIGHT LEFT-SIDE Pit Lane LUT
-  // Uses exact straight-line frame (sfPt) along the 274m Pit Building so pit lane is 0.00° crooked!
   function buildIndependentPitLut() {
     const tPt = (t, off) => {
       const idx = Math.floor((((t % 1) + 1) % 1) * lutSize) % lutSize;
@@ -375,20 +377,16 @@ export function buildTrackData() {
       );
     };
 
-    // [pos3D, leftHalfW (outer/garage working lane), rightHalfW (inner/fast lane facing track)]
     const ctrlSpec = [
-      // Pit Entry: peels off directly at T17 inside apex (~7m wide)
       [tPt(0.964,  -5.8), 0.15, 1.80],
       [tPt(0.970,  -9.0), 2.80, 2.80],
       [tPt(0.976, -13.2), 3.60, 3.40],
       [sfPt(-118.0, 17.2), 5.60, 4.40],
-      // Main Pit Lane: dead-straight 12.5m wide (7.5m working + 5.0m fast) beside 274m Pit Building
       [sfPt( -98.0, 17.5), 7.50, 5.00],
       [sfPt( -40.0, 17.5), 7.50, 5.00],
       [sfPt(  35.0, 17.5), 7.50, 5.00],
       [sfPt( 110.0, 17.5), 7.50, 5.00],
       [sfPt( 175.0, 17.5), 7.50, 5.00],
-      // Pit Exit: 9.0m wide (4.5 + 4.5) curving inside T1 for side-by-side practice starts
       [tPt(0.032, -18.0), 5.20, 4.60],
       [tPt(0.038, -18.0), 4.50, 4.50],
       [tPt(0.044, -18.0), 4.50, 4.50],
@@ -499,7 +497,7 @@ export function buildTrackData() {
   }
 
   // =========================================================================
-  // Las Vegas Night Landmarks & Overhead FIA LED Floodlights (60 FPS Mobile Optimized)
+  // Las Vegas Night Landmarks, Official Fan Zones, Neon Skybridges & 2,000-Lux LED Rig
   // =========================================================================
   let sphereMesh = null;
   let fountainStreams = [];
@@ -515,8 +513,8 @@ export function buildTrackData() {
     for (let r = 1; r < rows - 1; r++) {
       for (let col = 1; col < cols - 1; col++) {
         const rnd = ((r * 73 + col * 37) % 19) / 19;
-        if (rnd > 0.28) {
-          ctx.globalAlpha = 0.45 + 0.55 * rnd;
+        if (rnd > 0.24) {
+          ctx.globalAlpha = 0.50 + 0.50 * rnd;
           ctx.fillStyle = (accentHex && r % 7 === 0) ? accentHex : litHex;
           ctx.fillRect(col * cw + 2, r * rh + 2, cw - 4, rh - 5);
         }
@@ -525,11 +523,30 @@ export function buildTrackData() {
     ctx.globalAlpha = 1.0;
     if (accentHex) {
       ctx.fillStyle = accentHex;
-      ctx.fillRect(0, 6, 256, 12);
-      ctx.fillRect(0, 496, 256, 8);
+      ctx.fillRect(0, 6, 256, 14);
+      ctx.fillRect(0, 494, 256, 10);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function createBannerTexture(text, bgHex, textHex, accentHex) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 0, 512, 12);
+    ctx.fillRect(0, 116, 512, 12);
+    ctx.fillStyle = textHex;
+    ctx.font = '900 44px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 256, 66);
+    const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -539,27 +556,27 @@ export function buildTrackData() {
     c.width = 1024; c.height = 512;
     const ctx = c.getContext('2d');
     const bg = ctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0.0, '#0284c7');
-    bg.addColorStop(0.5, '#0369a1');
-    bg.addColorStop(1.0, '#0c4a6e');
+    bg.addColorStop(0.0, '#0ea5e9');
+    bg.addColorStop(0.5, '#0284c7');
+    bg.addColorStop(1.0, '#0369a1');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1024, 512);
 
     const blobs = [
-      [180, 180, 95, 65, '#22c55e'], [240, 250, 75, 80, '#16a34a'],
-      [480, 175, 115, 70, '#4ade80'], [540, 290, 85, 95, '#ca8a04'],
-      [760, 195, 130, 80, '#22c55e'], [840, 330, 65, 50, '#eab308']
+      [180, 180, 95, 65, '#4ade80'], [240, 250, 75, 80, '#22c55e'],
+      [480, 175, 115, 70, '#4ade80'], [540, 290, 85, 95, '#eab308'],
+      [760, 195, 130, 80, '#22c55e'], [840, 330, 65, 50, '#facc15']
     ];
     blobs.forEach(([x, y, rx, ry, col]) => {
       ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0.25, 0, Math.PI * 2); ctx.fill();
     });
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.40)';
     for (let i = 0; i < 18; i++) {
       const cx = (i * 137) % 1024, cy = 80 + ((i * 89) % 340);
       ctx.beginPath(); ctx.ellipse(cx, cy, 70 + (i % 4) * 28, 12 + (i % 3) * 6, -0.1, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
     for (let y = 0; y < 512; y += 6) ctx.fillRect(0, y, 1024, 2);
 
     const tex = new THREE.CanvasTexture(c);
@@ -571,7 +588,7 @@ export function buildTrackData() {
   function buildLandmarks(scene) {
     const grp = new THREE.Group();
 
-    // 1. THE SPHERE (T6-T9 interior @ +425, -455, R=60m, 95m tall glowing Earth)
+    // 1. THE SPHERE + T-MOBILE ZONE FESTIVAL STAGE (T6-T9 interior @ +425, -455)
     const sphereBaseY = getElevation(0.32) - 2;
     const sphereGeo = new THREE.SphereGeometry(60, 32, 24);
     const sphereMat = new THREE.MeshBasicMaterial({ map: createSphereTexture() });
@@ -579,24 +596,115 @@ export function buildTrackData() {
     sphereMesh.position.set(425, sphereBaseY + 46, -455);
     const sphereBase = new THREE.Mesh(
       new THREE.CylinderGeometry(58, 63, 14, 32),
-      new THREE.MeshLambertMaterial({ color: 0x1e293b })
+      new THREE.MeshLambertMaterial({ color: 0x334155 })
     );
     sphereBase.position.set(425, sphereBaseY + 5, -455);
     const sphereHalo = new THREE.Mesh(
-      new THREE.RingGeometry(63, 74, 36),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      new THREE.RingGeometry(63, 76, 36),
+      new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.48, side: THREE.DoubleSide })
     );
     sphereHalo.rotation.x = -Math.PI / 2;
     sphereHalo.position.set(425, sphereBaseY + 0.4, -455);
     grp.add(sphereMesh, sphereBase, sphereHalo);
 
-    // 2. Iconic Las Vegas Strip Hotels & Casino Towers (verified clearance > 22m)
-    const goldMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#2b1e0f', '#fde047', '#f59e0b') });
-    const warmMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#1f1a17', '#fed7aa', '#fb923c') });
-    const pinkMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#241226', '#f9a8d4', '#ec4899') });
-    const cyanMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#0f172a', '#93c5fd', '#38bdf8') });
-    const copperMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#2a1510', '#fdba74', '#ea580c') });
-    const roofDark = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+    // T-Mobile Zone Magenta Fan Plaza & Live Music Stage (in front of Sphere @ +480, -375)
+    const tmPlaza = new THREE.Mesh(
+      new THREE.CircleGeometry(46, 24),
+      new THREE.MeshBasicMaterial({ color: 0x701a75, transparent: true, opacity: 0.65 })
+    );
+    tmPlaza.rotation.x = -Math.PI / 2;
+    tmPlaza.position.set(478, sphereBaseY + 0.5, -365);
+    const tmStage = new THREE.Mesh(
+      new THREE.BoxGeometry(28, 12, 10),
+      new THREE.MeshBasicMaterial({ map: createBannerTexture('T-MOBILE ZONE', '#86198f', '#ffffff', '#f472b6') })
+    );
+    tmStage.position.set(480, sphereBaseY + 6.5, -375);
+    tmStage.rotation.y = -0.65;
+    grp.add(tmPlaza, tmStage);
+
+    // 2. OFFICIAL FAN ZONES (Flamingo GA along Koval Straight + Caesars Palace Experience along The Strip)
+    // Flamingo General Admission Zone (west/left of Koval Straight @ +140, +170)
+    const flamY = getElevation(0.175) - 1.5;
+    const flamPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(78, 210),
+      new THREE.MeshBasicMaterial({ color: 0x166534, transparent: true, opacity: 0.72 })
+    );
+    flamPad.rotation.x = -Math.PI / 2;
+    flamPad.position.set(145, flamY, 175);
+    const flamScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 11, 28),
+      new THREE.MeshBasicMaterial({ map: createBannerTexture('FLAMINGO FAN ZONE', '#be185d', '#ffffff', '#4ade80') })
+    );
+    flamScreen.position.set(182, flamY + 8.5, 175);
+    const tentMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+    const tentBase = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+    for (let zOff = -70; zOff <= 70; zOff += 35) {
+      const tent = new THREE.Mesh(new THREE.BoxGeometry(16, 5, 16), tentBase);
+      tent.position.set(145, flamY + 2.5, 175 + zOff);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(12, 4, 4), tentMat);
+      roof.position.set(145, flamY + 7.0, 175 + zOff); roof.rotation.y = Math.PI / 4;
+      grp.add(tent, roof);
+    }
+    grp.add(flamPad, flamScreen);
+
+    // Caesars Palace Experience Fan Zone (west/right of The Strip @ -640, +110)
+    const caesY = getElevation(0.69) - 1.5;
+    const caesPad = new THREE.Mesh(
+      new THREE.PlaneGeometry(58, 165),
+      new THREE.MeshBasicMaterial({ color: 0x15803d, transparent: true, opacity: 0.65 })
+    );
+    caesPad.rotation.x = -Math.PI / 2;
+    caesPad.position.set(-642, caesY, 110);
+    const caesScreen = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 11, 30),
+      new THREE.MeshBasicMaterial({ map: createBannerTexture('CAESARS EXPERIENCE', '#92400e', '#fef08a', '#facc15') })
+    );
+    caesScreen.position.set(-615, caesY + 8.5, 110);
+    grp.add(caesPad, caesScreen);
+
+    // 3. OVERHEAD NEON SPONSOR SKYBRIDGES / GANTRIES (adds thrilling speed sensation along straights!)
+    const bridges = [
+      { t: 0.145, text: 'LAS VEGAS GP 2026', bg: '#701a75', fg: '#ffffff', acc: '#f472b6' },
+      { t: 0.205, text: 'KOVAL STRAIGHT',    bg: '#0c4a6e', fg: '#e0f2fe', acc: '#38bdf8' },
+      { t: 0.425, text: 'SPHERE · SANDS AVE',bg: '#1e1b4b', fg: '#f8fafc', acc: '#a855f7' },
+      { t: 0.600, text: 'THE STRIP · F1',    bg: '#7f1d1d', fg: '#ffffff', acc: '#facc15' },
+      { t: 0.715, text: 'CAESARS · BELLAGIO',bg: '#78350f', fg: '#fef3c7', acc: '#fbbf24' },
+      { t: 0.905, text: 'WELCOME TO FABULOUS LAS VEGAS', bg: '#991b1b', fg: '#fef08a', acc: '#38bdf8' }
+    ];
+    const brPillarMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    bridges.forEach((br) => {
+      const idx = Math.floor(br.t * lutSize) % lutSize;
+      const p = lutPos[idx], tan = lutTan[idx];
+      const lOut = lutLeftWall[idx] + 1.6;
+      const rOut = lutRightWall[idx] + 1.6;
+      const span = lOut + rOut;
+      const midX = (rOut - lOut) * 0.5;
+      const h = 9.2;
+
+      const bg = new THREE.Group();
+      const pGeo = new THREE.BoxGeometry(1.1, h, 1.1);
+      const pL = new THREE.Mesh(pGeo, brPillarMat); pL.position.set(lOut, h * 0.5, 0);
+      const pR = new THREE.Mesh(pGeo, brPillarMat); pR.position.set(-rOut, h * 0.5, 0);
+      const bannerMat = new THREE.MeshBasicMaterial({ map: createBannerTexture(br.text, br.bg, br.fg, br.acc) });
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(span + 1.8, 2.5, 1.4),
+        [brPillarMat, brPillarMat, brPillarMat, brPillarMat, bannerMat, bannerMat]
+      );
+      beam.position.set(-midX, h - 0.8, 0);
+      bg.add(pL, pR, beam);
+      bg.position.set(p.x, p.y, p.z);
+      bg.rotation.y = Math.atan2(tan.x, tan.z);
+      grp.add(bg);
+    });
+
+    // 4. ICONIC LAS VEGAS HOTELS, CASINOS & SKYLINE LANDMARKS (all verified clearance > 20m)
+    const goldMat    = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#362511', '#fde047', '#f59e0b') });
+    const warmMat    = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#29201a', '#fed7aa', '#fb923c') });
+    const pinkMat    = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#2e1430', '#f9a8d4', '#ec4899') });
+    const cyanMat    = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#131d33', '#93c5fd', '#38bdf8') });
+    const copperMat  = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#331912', '#fdba74', '#ea580c') });
+    const emeraldMat = new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#064e3b', '#6ee7b7', '#10b981') });
+    const roofDark   = new THREE.MeshLambertMaterial({ color: 0x1e293b });
 
     function addTower(x, z, w, h, d, rotY, mat, trimColor = null) {
       const y0 = 6.0;
@@ -605,16 +713,22 @@ export function buildTrackData() {
       box.rotation.y = rotY;
       grp.add(box);
       if (trimColor !== null) {
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 2.2, d + 1.2), new THREE.MeshBasicMaterial({ color: trimColor }));
-        cap.position.set(x, y0 + h + 1.1, z);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 1.4, 2.6, d + 1.4), new THREE.MeshBasicMaterial({ color: trimColor }));
+        cap.position.set(x, y0 + h + 1.3, z);
         cap.rotation.y = rotY;
         grp.add(cap);
       }
     }
 
-    // Palazzo & Venetian
+    // Palazzo, Venetian & St. Mark's Campanile Bell Tower
     addTower(-240, -760, 56, 145, 36, 0.35, goldMat, 0xfacc15);
     addTower(-420, -490, 68, 125, 42, 0.12, goldMat, 0xfbbf24);
+    const campBase = new THREE.Mesh(new THREE.BoxGeometry(12, 82, 12), warmMat);
+    campBase.position.set(-456, 47, -455);
+    const campSpire = new THREE.Mesh(new THREE.ConeGeometry(9, 24, 4), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    campSpire.position.set(-456, 100, -455); campSpire.rotation.y = Math.PI / 4;
+    grp.add(campBase, campSpire);
+
     // Wynn & Encore
     addTower(-130, -1060, 74, 155, 30, -0.25, copperMat, 0xf97316);
     addTower( 130,  -830, 68, 145, 30, -0.15, copperMat, 0xf97316);
@@ -626,7 +740,7 @@ export function buildTrackData() {
     addTower(-670, -245, 58, 115, 32, 0.02, warmMat, 0xfde68a);
     const colosseum = new THREE.Mesh(
       new THREE.CylinderGeometry(28, 30, 34, 24),
-      new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#2b2114', '#fde68a', '#f59e0b') })
+      new THREE.MeshBasicMaterial({ map: createWindowFacadeTexture('#362818', '#fde68a', '#f59e0b') })
     );
     colosseum.position.set(-655, 23, -20);
     grp.add(colosseum);
@@ -636,12 +750,12 @@ export function buildTrackData() {
     addTower(-795, 390, 44, 135, 110, 0.0, warmMat, 0xfde68a);
     const lake = new THREE.Mesh(
       new THREE.PlaneGeometry(72, 185),
-      new THREE.MeshBasicMaterial({ color: 0x0c4a6e })
+      new THREE.MeshBasicMaterial({ color: 0x0284c7 })
     );
     lake.rotation.x = -Math.PI / 2;
     lake.position.set(-678, 15.2, 375);
     grp.add(lake);
-    const jetMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 });
+    const jetMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff, transparent: true, opacity: 0.85 });
     for (let j = -5; j <= 5; j++) {
       const jet = new THREE.Mesh(new THREE.ConeGeometry(3.2, 34, 8), jetMat);
       jet.position.set(-672, 32, 375 + j * 14);
@@ -651,7 +765,7 @@ export function buildTrackData() {
     // Paris Hotel & Glowing Eiffel Tower
     addTower(-425, 455, 56, 110, 38, 0.0, warmMat, 0xfbbf24);
     const eiffelGrp = new THREE.Group();
-    const eiffelMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true });
+    const eiffelMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, wireframe: true });
     const eiffelGlow = new THREE.MeshBasicMaterial({ color: 0xfef08a });
     const eBase = new THREE.Mesh(new THREE.ConeGeometry(21, 56, 4, 4, true), eiffelMat);
     eBase.position.y = 28; eBase.rotation.y = Math.PI / 4;
@@ -659,29 +773,54 @@ export function buildTrackData() {
     eTop.position.y = 95; eTop.rotation.y = Math.PI / 4;
     const eDeck = new THREE.Mesh(new THREE.BoxGeometry(16, 2.5, 16), eiffelGlow);
     eDeck.position.y = 56;
-    const eBeacon = new THREE.Mesh(new THREE.SphereGeometry(2.4, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const eBeacon = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
     eBeacon.position.y = 135;
     eiffelGrp.add(eBase, eTop, eDeck, eBeacon);
     eiffelGrp.position.set(-492, 15, 410);
     grp.add(eiffelGrp);
 
-    // Planet Hollywood & Cosmopolitan Towers
+    // Aria / Vdara, Planet Hollywood & Cosmopolitan Towers
+    addTower(-780, 610, 56, 160, 44, 0.15, cyanMat, 0x38bdf8);
     addTower(-485, 690, 52, 115, 65, 0.0, pinkMat, 0xa855f7);
     addTower(-705, 730, 42, 150, 42, 0.0, cyanMat, 0x38bdf8);
     addTower(-705, 810, 42, 145, 42, 0.0, cyanMat, 0x818cf8);
 
-    // 3. HIGH ROLLER FERRIS WHEEL
+    // Southern Vegas Icons (visible from The Strip & Harmon Ave!):
+    // MGM Grand (iconic bright emerald green tower)
+    addTower(-340, 1195, 95, 140, 42, 0.0, emeraldMat, 0x34d399);
+    // New York-New York cluster
+    addTower(-740, 1180, 45, 145, 42, 0.1, warmMat, 0xfef08a);
+    addTower(-690, 1215, 36, 115, 36, -0.1, copperMat, 0xf87171);
+    // Luxor Pyramid + iconic vertical Sky Beam shooting into the night sky!
+    const luxor = new THREE.Mesh(
+      new THREE.ConeGeometry(78, 108, 4),
+      new THREE.MeshBasicMaterial({ color: 0x1e293b })
+    );
+    luxor.position.set(-820, 60, 1480); luxor.rotation.y = Math.PI / 4;
+    const luxorEdges = new THREE.Mesh(
+      new THREE.ConeGeometry(78.6, 108.5, 4),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+    );
+    luxorEdges.position.set(-820, 60, 1480); luxorEdges.rotation.y = Math.PI / 4;
+    const skyBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(10, 2.2, 950, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false })
+    );
+    skyBeam.position.set(-820, 580, 1480);
+    grp.add(luxor, luxorEdges, skyBeam);
+
+    // 5. HIGH ROLLER FERRIS WHEEL
     const wheelGrp = new THREE.Group();
     const wheelRing = new THREE.Mesh(
-      new THREE.TorusGeometry(62, 2.4, 10, 36),
-      new THREE.MeshBasicMaterial({ color: 0xc084fc })
+      new THREE.TorusGeometry(62, 2.6, 10, 36),
+      new THREE.MeshBasicMaterial({ color: 0xd946ef })
     );
     const wheelInner = new THREE.Mesh(
-      new THREE.TorusGeometry(55, 1.0, 8, 36),
+      new THREE.TorusGeometry(55, 1.2, 8, 36),
       new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
     const legGeo = new THREE.CylinderGeometry(1.8, 3.0, 84, 8);
-    const legMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
     const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-22, -36, 0); legL.rotation.z = -0.32;
     const legR = new THREE.Mesh(legGeo, legMat); legR.position.set( 22, -36, 0); legR.rotation.z =  0.32;
     wheelGrp.add(wheelRing, wheelInner, legL, legR);
@@ -689,9 +828,9 @@ export function buildTrackData() {
     wheelGrp.rotation.y = 0.25;
     grp.add(wheelGrp);
 
-    // 4. Overhead FIA Night-Race LED Floodlight Poles (skip left pit-lane zone cleanly!)
+    // 6. HIGH-DENSITY 2,000-LUX FIA NIGHT-RACE LED FLOODLIGHT POLES (every 24m + bright LED glow halos!)
     const poleSpots = [];
-    const poleStep = Math.round(38 / ds);
+    const poleStep = Math.round(24 / ds);
     for (let k = 0; k < lutSize; k += poleStep) {
       const t = k / lutSize;
       const p = lutPos[k], r = lutRight[k], tan = lutTan[k];
@@ -710,14 +849,18 @@ export function buildTrackData() {
     }
 
     const poleGeo = new THREE.CylinderGeometry(0.16, 0.22, 11.5, 6);
-    const poleMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-    const armGeo = new THREE.BoxGeometry(2.6, 0.22, 0.22);
-    const ledGeo = new THREE.BoxGeometry(2.2, 0.24, 0.65);
-    const ledMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff });
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+    const armGeo = new THREE.BoxGeometry(2.8, 0.22, 0.22);
+    const ledGeo = new THREE.BoxGeometry(2.8, 0.34, 0.95);
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const haloGeo = new THREE.CircleGeometry(2.1, 12);
+    haloGeo.rotateX(Math.PI / 2);
+    const haloMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
 
     const polesIM = new THREE.InstancedMesh(poleGeo, poleMat, poleSpots.length);
-    const armsIM = new THREE.InstancedMesh(armGeo, poleMat, poleSpots.length);
-    const ledsIM = new THREE.InstancedMesh(ledGeo, ledMat, poleSpots.length);
+    const armsIM  = new THREE.InstancedMesh(armGeo, poleMat, poleSpots.length);
+    const ledsIM  = new THREE.InstancedMesh(ledGeo, ledMat, poleSpots.length);
+    const halosIM = new THREE.InstancedMesh(haloGeo, haloMat, poleSpots.length);
     const dm = new THREE.Object3D();
 
     poleSpots.forEach((ps, i) => {
@@ -727,24 +870,53 @@ export function buildTrackData() {
       dm.updateMatrix();
       polesIM.setMatrixAt(i, dm.matrix);
 
-      const inX = -Math.cos(ps.yaw) * (-ps.side) * 1.1;
-      const inZ =  Math.sin(ps.yaw) * (-ps.side) * 1.1;
+      const inX = -Math.cos(ps.yaw) * (-ps.side) * 1.2;
+      const inZ =  Math.sin(ps.yaw) * (-ps.side) * 1.2;
       dm.position.set(ps.x + inX, ps.y + 11.3, ps.z + inZ);
       dm.updateMatrix();
       armsIM.setMatrixAt(i, dm.matrix);
 
-      dm.position.set(ps.x + inX * 1.45, ps.y + 11.1, ps.z + inZ * 1.45);
+      dm.position.set(ps.x + inX * 1.5, ps.y + 11.1, ps.z + inZ * 1.5);
       dm.updateMatrix();
       ledsIM.setMatrixAt(i, dm.matrix);
-    });
-    grp.add(polesIM, armsIM, ledsIM);
 
-    // 5. Distant Las Vegas skyline ambient blocks
+      dm.position.set(ps.x + inX * 1.5, ps.y + 10.85, ps.z + inZ * 1.5);
+      dm.updateMatrix();
+      halosIM.setMatrixAt(i, dm.matrix);
+    });
+    grp.add(polesIM, armsIM, ledsIM, halosIM);
+
+    // 7. UPLIGHTED LAS VEGAS PALM TREES along The Strip & Koval/Harmon boulevards (InstancedMesh, zero lag!)
+    const palmSpots = [];
+    for (let k = 0; k < lutSize; k += Math.round(45 / ds)) {
+      const t = k / lutSize;
+      // Place palms along Koval (0.12..0.22), The Strip (0.55..0.80), and Harmon (0.86..0.94)
+      const onStrip = (t >= 0.55 && t <= 0.80);
+      const onKoval = (t >= 0.12 && t <= 0.22);
+      const onHarm  = (t >= 0.86 && t <= 0.94);
+      if (!onStrip && !onKoval && !onHarm) continue;
+      const p = lutPos[k], r = lutRight[k];
+      for (const side of [-1, 1]) {
+        const wD = (side < 0 ? lutLeftWall[k] : lutRightWall[k]) + 5.0;
+        palmSpots.push({ x: p.x + r.x * side * wD, y: p.y, z: p.z + r.z * side * wD });
+      }
+    }
+    const pTrunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.34, 8.5, 5), new THREE.MeshLambertMaterial({ color: 0x785a3a }), palmSpots.length);
+    const pCrownIM = new THREE.InstancedMesh(new THREE.ConeGeometry(3.2, 3.2, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e }), palmSpots.length);
+    palmSpots.forEach((ps, i) => {
+      dm.position.set(ps.x, ps.y + 4.2, ps.z); dm.rotation.set(0, i * 0.7, 0); dm.scale.set(1, 1, 1); dm.updateMatrix();
+      pTrunkIM.setMatrixAt(i, dm.matrix);
+      dm.position.set(ps.x, ps.y + 9.0, ps.z); dm.updateMatrix();
+      pCrownIM.setMatrixAt(i, dm.matrix);
+    });
+    grp.add(pTrunkIM, pCrownIM);
+
+    // 8. Distant Las Vegas skyline ambient blocks
     const skyBlocks = [
       [-860, -820, 55, 110, 55], [-850, -360, 60, 125, 50], [-880,  110, 55, 115, 55],
-      [-860,  580, 60, 130, 55], [-760, 1080, 70, 140, 60], [-360, 1190, 65, 105, 50],
-      [ 110, 1180, 70, 115, 55], [ 760,  780, 60,  95, 55], [ 810,  150, 65, 105, 55],
-      [ 790, -520, 60, 110, 55], [ 520, -960, 75, 120, 50], [-560, -1180, 65, 130, 55]
+      [-860,  580, 60, 130, 55], [ 110, 1180, 70, 115, 55], [ 760,  780, 60,  95, 55],
+      [ 810,  150, 65, 105, 55], [ 790, -520, 60, 110, 55], [ 520, -960, 75, 120, 50],
+      [-560, -1180, 65, 130, 55]
     ];
     skyBlocks.forEach(([bx, bz, bw, bh, bd], idx) => {
       const mat = idx % 3 === 0 ? cyanMat : (idx % 3 === 1 ? goldMat : pinkMat);
