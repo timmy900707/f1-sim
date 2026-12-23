@@ -1498,16 +1498,34 @@
     }
     buildStartingGrid();
 
-    // 起跑線龍門架（兩根立柱架設在左右護欄外側，橫跨整個賽道＋5 組起跑燈箱）
+    // 起跑線龍門架（真實 F1 規格：賽道外側立柱在護欄後方，維修道側立柱精準座落於 P 房分隔牆正上方，絕不站進賽道或緩衝區柏油）
     function buildStartGantry() {
-      const p = lutPos[0], tan = lutTan[0];
-      // 若起跑線旁緊鄰維修道，該側龍門立柱鎖定在分隔島安全位置（避免插進維修道快車道穿模）
-      const leftOut = (pitCfg && pitCfg.side === -1)
-        ? Math.min(lutLeftWall[0] - 1.4, roadEdge + 2.2)
-        : (lutLeftWall[0] + 1.4);
-      const rightOut = (pitCfg && pitCfg.side === 1)
-        ? Math.min(lutRightWall[0] - 1.4, roadEdge + 1.4)
-        : (lutRightWall[0] + 1.4);
+      const p = lutPos[0], tan = lutTan[0], r0 = lutRight[0];
+
+      // 精準量測 t=0 處維修道分隔牆（pit wall）的橫向距離，讓該側立柱直接與分隔牆合體
+      let pitDividerDist = null;
+      if (pitCfg && pitLut && pitLut.size > 1) {
+        let bestI = 0, bestD2 = Infinity;
+        for (let i = 0; i < pitLut.size; i++) {
+          const pp = pitLut.pos[i];
+          const d2 = (pp.x - p.x) * (pp.x - p.x) + (pp.z - p.z) * (pp.z - p.z);
+          if (d2 < bestD2) { bestD2 = d2; bestI = i; }
+        }
+        if (bestD2 < 1600) {
+          const pp = pitLut.pos[bestI], pr = pitLut.right[bestI];
+          const wallSide = -pitCfg.side; // 分隔牆位於維修道靠賽道那一側
+          const wOff = wallSide > 0 ? (pitLut.rightW[bestI] + 0.35) : -(pitLut.leftW[bestI] + 0.35);
+          const wx = pp.x + pr.x * wOff, wz = pp.z + pr.z * wOff;
+          pitDividerDist = Math.abs((wx - p.x) * r0.x + (wz - p.z) * r0.z);
+        }
+      }
+
+      const leftOut = (pitCfg && pitCfg.side === -1 && pitDividerDist !== null)
+        ? pitDividerDist
+        : (lutLeftWall[0] + 1.2);
+      const rightOut = (pitCfg && pitCfg.side === 1 && pitDividerDist !== null)
+        ? pitDividerDist
+        : (lutRightWall[0] + 1.2);
       const span = leftOut + rightOut;
       const midX = (rightOut - leftOut) * 0.5;
       const height = 7.4;
@@ -1518,10 +1536,19 @@
       const lightBoxMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
       const redLensMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
 
-      // 左、右立柱（在護欄外側）
-      const pillarGeo = new THREE.BoxGeometry(0.9, height, 0.9);
-      const pL = new THREE.Mesh(pillarGeo, steelMat); pL.position.set(leftOut, height * 0.5, 0);
-      const pR = new THREE.Mesh(pillarGeo, steelMat); pR.position.set(-rightOut, height * 0.5, 0);
+      // 左、右立柱：維修道側直接座落在混凝土分隔牆頂部(寬0.52m 不凸出牆面)，另一側立於護欄外側
+      const leftOnPitWall  = !!(pitCfg && pitCfg.side === -1 && pitDividerDist !== null);
+      const rightOnPitWall = !!(pitCfg && pitCfg.side === 1  && pitDividerDist !== null);
+      const pL = new THREE.Mesh(
+        new THREE.BoxGeometry(leftOnPitWall ? 0.52 : 0.9, leftOnPitWall ? (height - 1.1) : height, leftOnPitWall ? 0.65 : 0.9),
+        steelMat
+      );
+      pL.position.set(leftOut, leftOnPitWall ? (1.1 + (height - 1.1) * 0.5) : height * 0.5, 0);
+      const pR = new THREE.Mesh(
+        new THREE.BoxGeometry(rightOnPitWall ? 0.52 : 0.9, rightOnPitWall ? (height - 1.1) : height, rightOnPitWall ? 0.65 : 0.9),
+        steelMat
+      );
+      pR.position.set(-rightOut, rightOnPitWall ? (1.1 + (height - 1.1) * 0.5) : height * 0.5, 0);
 
       // 橫跨桁架與紅色飾條
       const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 1.2, 1.2, 1.0), steelMat);
@@ -1626,16 +1653,21 @@
 
           const p = lutPos[kPos], tan = lutTan[kPos], r = lutRight[kPos];
           const wallD = sideUse < 0 ? lutLeftWall[kPos] : lutRightWall[kPos];
-          const isTightWall = (wallD - halfRoad) < 2.6;
-          const off = (isTightWall ? (wallD + 0.45) : Math.min(wallD - 1.2, halfRoad + 2.0)) * sideUse;
-          const boardY = isTightWall ? 2.15 : 1.55;
+          // 真實 FIA 規範：緩衝區內嚴禁立柱，所有 150/100/50m 距離牌一律懸掛在護欄上方鐵絲防護網（wallD）外側
+          const off = (wallD + 0.14) * sideUse;
+          const boardY = 2.15;
 
           const group = new THREE.Group();
-          const board = new THREE.Mesh(boardGeo, [backMat, backMat, backMat, backMat, backMat, mats[distM]]);
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(2.3, 1.45, 0.12),
+            [backMat, backMat, backMat, backMat, backMat, mats[distM]]
+          );
           board.position.set(0, boardY, 0);
-          const pL = new THREE.Mesh(postGeo, postMat); pL.position.set(-0.75, boardY * 0.45, 0);
-          const pR = new THREE.Mesh(postGeo, postMat); pR.position.set(0.75, boardY * 0.45, 0);
-          group.add(board, pL, pR);
+          // 兩根垂直掛架直接鎖在防護網立柱上（不落地插進緩衝區）
+          const bracketGeo = new THREE.BoxGeometry(0.10, 1.65, 0.16);
+          const bL = new THREE.Mesh(bracketGeo, postMat); bL.position.set(-0.82, boardY, 0.08);
+          const bR = new THREE.Mesh(bracketGeo, postMat); bR.position.set( 0.82, boardY, 0.08);
+          group.add(board, bL, bR);
 
           group.position.set(p.x + r.x * off, p.y, p.z + r.z * off);
           group.rotation.y = Math.atan2(tan.x, tan.z);
