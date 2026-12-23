@@ -188,28 +188,31 @@
 
     body.mobile-ui #left-dock {
       top: env(safe-area-inset-top, 8px); left: max(10px, env(safe-area-inset-left, 10px));
-      gap: 6px;
+      gap: 6px; pointer-events: none;
     }
     body.mobile-ui #panel {
-      display: none;
+      display: none; pointer-events: auto;
       position: fixed; top: 52px; left: max(12px, env(safe-area-inset-left, 12px));
-      max-height: calc(100vh - 68px); max-width: 340px; z-index: 50;
+      max-height: calc(100vh - 68px); max-width: 340px; z-index: 45;
       box-shadow: 0 12px 36px rgba(0,0,0,0.65);
     }
     body.mobile-ui #panel.mob-drawer-open { display: block; }
-    body.mobile-ui.mob-settings-open #left-dock { z-index: 48; }
+    body.mobile-ui.mob-settings-open #left-dock { z-index: 45; }
     body.mobile-ui.mob-settings-open #mob-controls {
       z-index: 5; opacity: 0.14; pointer-events: none;
     }
     body.mobile-ui.mob-settings-open #mob-controls .mob-side-col { pointer-events: none; }
-    body.mobile-ui #minimap { width: 96px; height: 96px; margin-top: 42px; opacity: 0.85; }
+    body.mobile-ui #minimap { width: 96px; height: 96px; margin-top: 42px; opacity: 0.85; pointer-events: none; }
+
+    #btn-close-panel-mob { display: none; padding: 3px 9px; background: #dc2626; border-color: #f87171; color: #fff; font-weight: 800; }
+    body.mobile-ui #btn-close-panel-mob { display: inline-block; }
 
     body.mobile-ui #mob-top-bar {
       display: flex; align-items: center; justify-content: space-between;
       position: fixed; top: max(8px, env(safe-area-inset-top, 8px));
       left: max(10px, env(safe-area-inset-left, 10px));
       right: max(10px, env(safe-area-inset-right, 10px));
-      z-index: 25; pointer-events: none; gap: 8px;
+      z-index: 55; pointer-events: none; gap: 8px;
     }
     .mob-btn-group { display: flex; gap: 6px; pointer-events: auto; }
     .mob-icon-btn {
@@ -411,9 +414,12 @@
   <!-- Left Dock (Desktop Panel / Mobile Collapsible Drawer + Minimap) -->
   <div id="left-dock">
     <div id="panel">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
         <div><b id="track-title">F1 3D Simulator</b><span class="p2-badge">2026 PRO</span></div>
-        <button id="btn-audio" title="引擎與輪胎音效" style="padding:3px 8px;">🔇 音效</button>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btn-audio" title="引擎與輪胎音效" style="padding:3px 8px;">🔇 音效</button>
+          <button id="btn-close-panel-mob">✕ 關閉</button>
+        </div>
       </div>
       <div class="row">
         <button id="btn-bird">1. 鳥瞰</button>
@@ -2915,8 +2921,22 @@
       }
       if (!enable) {
         document.getElementById('mob-start-overlay').classList.remove('show');
-        document.getElementById('panel').classList.remove('mob-drawer-open');
-        document.body.classList.remove('mob-settings-open');
+        setMobSettingsOpen(false);
+      }
+    }
+
+    function setMobSettingsOpen(open) {
+      const p = document.getElementById('panel');
+      const btn = document.getElementById('mob-btn-menu');
+      p.classList.toggle('mob-drawer-open', open);
+      document.body.classList.toggle('mob-settings-open', open);
+      if (btn) {
+        btn.textContent = open ? '✕ 關閉' : '⚙️ 設定';
+        btn.classList.toggle('on', open);
+      }
+      if (open) {
+        setupCollapse.classList.add('open');
+        btnToggleSetup.textContent = '⚙️ 收合 ▴';
       }
     }
 
@@ -2931,14 +2951,16 @@
       setMobileUI(!mobInput.active);
     };
     document.getElementById('mob-btn-menu').onclick = () => {
-      const p = document.getElementById('panel');
-      const isOpen = p.classList.toggle('mob-drawer-open');
-      document.body.classList.toggle('mob-settings-open', isOpen);
-      if (isOpen) {
-        setupCollapse.classList.add('open');
-        btnToggleSetup.textContent = '⚙️ 收合 ▴';
-      }
+      const isOpen = document.getElementById('panel').classList.contains('mob-drawer-open');
+      setMobSettingsOpen(!isOpen);
     };
+    document.getElementById('btn-close-panel-mob').onclick = () => setMobSettingsOpen(false);
+    // 手機開設定時，直接點面板外面的賽道空白處也能一鍵關閉
+    renderer.domElement.addEventListener('pointerdown', () => {
+      if (mobInput.active && document.body.classList.contains('mob-settings-open')) {
+        setMobSettingsOpen(false);
+      }
+    });
     document.getElementById('mob-btn-cal').onclick = () => calibrateGyroZero();
     document.getElementById('mob-btn-cam').onclick = () => setCamView(camView === 'tcam' ? 'cockpit' : 'tcam');
     document.getElementById('mob-btn-pit').onclick = () => teleportToPitEntry();
