@@ -1,0 +1,4228 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>F1 3D Simulator (Phase 2)</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #111827; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      touch-action: none; overscroll-behavior: none;
+      -webkit-user-select: none; user-select: none;
+    }
+
+    /* ===== Desktop Panels ===== */
+    #left-dock {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
+    }
+    #panel {
+      color: #fff; background: rgba(12, 17, 26, 0.86); backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 10px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14); font-size: 13px; line-height: 1.5;
+      max-width: 350px; max-height: calc(100vh - 205px); overflow-y: auto;
+      touch-action: pan-y;
+    }
+    #setup-collapse { display: none; }
+    #setup-collapse.open { display: block; }
+    #hud {
+      position: absolute; top: 14px; right: 14px; color: #fff;
+      background: rgba(12, 17, 26, 0.86); backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14); font-size: 13px; line-height: 1.5;
+      text-align: right; min-width: 245px; font-variant-numeric: tabular-nums; z-index: 10;
+    }
+    #fps-box {
+      position: absolute; bottom: 14px; left: 14px; color: #58d68d;
+      background: rgba(12, 17, 26, 0.78); padding: 5px 11px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.14); font-size: 12px; font-weight: 700;
+      font-variant-numeric: tabular-nums; z-index: 10; pointer-events: none;
+    }
+
+    /* Steering & Grip live bar (both desktop & mobile) */
+    #steer-grip-hud {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      background: rgba(12, 17, 26, 0.74); backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+      pointer-events: none; z-index: 12; min-width: 210px;
+    }
+    .sg-track {
+      position: relative; width: 180px; height: 7px; background: rgba(255,255,255,0.14);
+      border-radius: 999px; overflow: visible;
+    }
+    .sg-center {
+      position: absolute; left: 50%; top: -2px; width: 2px; height: 11px;
+      background: rgba(255,255,255,0.6); transform: translateX(-50%);
+    }
+    #sg-dot {
+      position: absolute; top: 50%; left: 50%; width: 12px; height: 12px;
+      border-radius: 50%; background: #38bdf8; border: 2px solid #fff;
+      transform: translate(-50%, -50%); box-shadow: 0 0 8px rgba(56,189,248,0.8);
+    }
+    .sg-grip-row { display: flex; align-items: center; gap: 6px; width: 180px; font-size: 10px; color: #cbd5e1; font-weight: 700; }
+    .sg-grip-bg { flex: 1; height: 4px; background: rgba(255,255,255,0.12); border-radius: 3px; overflow: hidden; }
+    #sg-grip-bar { height: 100%; width: 0%; background: #22c55e; transition: background 0.1s; }
+
+    /* Alerts & Modals */
+    #aero-alert {
+      position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+      padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      letter-spacing: 0.4px; display: none; pointer-events: none; z-index: 15;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.35); white-space: nowrap;
+    }
+    #aero-alert.ready { display: block; background: rgba(250, 204, 21, 0.94); color: #111827; border: 2px solid #fef08a; }
+    #aero-alert.active { display: block; background: rgba(2, 132, 199, 0.94); color: #ffffff; border: 2px solid #7dd3fc; }
+    #brake-alert {
+      position: absolute; top: 60px; left: 50%; transform: translateX(-50%);
+      padding: 5px 18px; border-radius: 999px; font-size: 13px; font-weight: 900;
+      letter-spacing: 1px; display: none; pointer-events: none; z-index: 16;
+      background: rgba(220, 38, 38, 0.94); color: #fff; border: 2px solid #fca5a5;
+      box-shadow: 0 4px 20px rgba(220, 38, 38, 0.5); white-space: nowrap;
+    }
+    #crash-banner {
+      position: absolute; top: 24%; left: 50%; transform: translateX(-50%);
+      background: rgba(225, 6, 0, 0.92); color: #fff; padding: 9px 18px;
+      border-radius: 10px; font-size: 14px; font-weight: 700; display: none;
+      pointer-events: none; z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+    #crash-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      box-shadow: inset 0 0 90px rgba(225, 6, 0, 0); transition: box-shadow 0.08s;
+    }
+    #pit-banner {
+      position: absolute; top: 98px; left: 50%; transform: translateX(-50%);
+      padding: 5px 16px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.6px; display: none; pointer-events: none; z-index: 18;
+      background: rgba(14, 165, 233, 0.94); color: #fff; border: 2px solid #bae6fd;
+      box-shadow: 0 4px 18px rgba(14, 165, 233, 0.45); white-space: nowrap;
+    }
+    #pc-pit-modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(15, 20, 30, 0.96); color: #fff; padding: 16px 20px;
+      border-radius: 14px; border: 2px solid #facc15; z-index: 40;
+      display: none; flex-direction: column; align-items: center; gap: 10px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75); min-width: 320px; max-width: 92vw;
+    }
+    #pc-pit-modal.show { display: flex; }
+    .pc-pit-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+    .pc-pit-btn {
+      background: #1e293b; color: #fff; border: 2px solid #475569;
+      border-radius: 8px; padding: 10px 6px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    }
+    .pc-pit-btn:hover { filter: brightness(1.25); }
+    .pc-pit-btn.cur { border-color: #38bdf8; background: #0c4a6e; }
+
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+    button {
+      background: #2b3344; color: #e6edf3; border: 1px solid #445069;
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; user-select: none;
+    }
+    button.active { background: #e10600; border-color: #ff3b30; color: #fff; font-weight: 600; }
+    select {
+      background: #2b3344; color: #fff; border: 1px solid #445069;
+      border-radius: 5px; padding: 2px 6px; font-size: 12px;
+    }
+    #hint { margin-top: 6px; font-size: 11.5px; color: #cbd5e1; line-height: 1.45; }
+    #state-tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-left: 6px; }
+    .rpm-wrap { margin: 5px 0 4px; height: 8px; background: #262f40; border-radius: 4px; overflow: hidden; }
+    #rpm-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #2ecc71 0%, #f1c40f 65%, #e74c3c 88%, #a855f7 100%); }
+    .pedal-row { display: flex; gap: 6px; margin-bottom: 5px; }
+    .pedal-bg { flex: 1; height: 6px; background: #262f40; border-radius: 3px; overflow: hidden; }
+    #thr-bar { height: 100%; width: 0%; background: #2ecc71; }
+    #brk-bar { height: 100%; width: 0%; background: #ff3b30; }
+    .ers-wrap { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; }
+    .ers-bg { flex: 1; height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; border: 1px solid rgba(56,189,248,0.3); }
+    #ers-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.08s; }
+    #ers-bar.ovt { background: linear-gradient(90deg, #f59e0b, #facc15); }
+    #ers-bar.low { background: #ef4444; }
+    .gear-speed { display: flex; justify-content: space-between; align-items: baseline; }
+    #v-gear { font-size: 22px; font-weight: 800; color: #fff; background: #2b3344; padding: 0 8px; border-radius: 5px; }
+    .lap-box { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.12); font-size: 12px; color: #cbd5e1; }
+    .sector-row {
+      display: flex; justify-content: space-between; gap: 6px;
+      margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.14);
+      font-size: 11px;
+    }
+    .sec-cell { flex: 1; background: rgba(38, 47, 64, 0.85); border-radius: 4px; padding: 2px 4px; text-align: center; }
+    .sec-cell b { display: block; font-size: 12px; }
+    .sec-fast { color: #4ade80; }
+    .sec-slow { color: #f87171; }
+    .sec-none { color: #94a3b8; }
+    .setup-box {
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.14);
+      font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .setup-title { color: #fbbf24; font-weight: 700; margin-bottom: 3px; }
+    .setup-row { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; gap: 8px; }
+    .setup-row input[type="range"] { width: 110px; }
+    #lts-box {
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.14);
+      font-size: 12px; color: #93c5fd; font-variant-numeric: tabular-nums;
+    }
+    #minimap {
+      background: rgba(12, 17, 26, 0.72); border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .p2-badge {
+      display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px;
+      border-radius: 4px; background: #e10600; color: #fff; margin-left: 6px; vertical-align: middle;
+    }
+
+    /* ===== Mobile Monoposto HUD & Touch Controls ===== */
+    #mob-top-bar, #mob-controls, #mob-start-overlay, #portrait-overlay { display: none; }
+
+    body.mobile-ui #hud,
+    body.mobile-ui #hint,
+    body.mobile-ui #fps-box { display: none !important; }
+
+    body.mobile-ui #left-dock {
+      top: env(safe-area-inset-top, 8px); left: max(10px, env(safe-area-inset-left, 10px));
+      gap: 6px;
+    }
+    body.mobile-ui #panel {
+      display: none;
+      position: fixed; top: 52px; left: max(12px, env(safe-area-inset-left, 12px));
+      max-height: calc(100vh - 68px); max-width: 340px; z-index: 35;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+    }
+    body.mobile-ui #panel.mob-drawer-open { display: block; }
+    body.mobile-ui #minimap { width: 96px; height: 96px; margin-top: 42px; opacity: 0.85; }
+
+    body.mobile-ui #mob-top-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      position: fixed; top: max(8px, env(safe-area-inset-top, 8px));
+      left: max(10px, env(safe-area-inset-left, 10px));
+      right: max(10px, env(safe-area-inset-right, 10px));
+      z-index: 25; pointer-events: none; gap: 8px;
+    }
+    .mob-btn-group { display: flex; gap: 6px; pointer-events: auto; }
+    .mob-icon-btn {
+      background: rgba(15, 22, 34, 0.82); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 9px;
+      padding: 7px 11px; font-size: 13px; font-weight: 700;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .mob-icon-btn.on { border-color: #38bdf8; color: #38bdf8; }
+
+    .mob-dash {
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(12, 17, 26, 0.86); backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 5px 14px 6px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff; font-variant-numeric: tabular-nums;
+      position: relative; overflow: hidden;
+    }
+    #mob-rpm-strip {
+      position: absolute; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #22c55e 0%, #facc15 65%, #ef4444 88%, #a855f7 100%);
+    }
+    #mob-gear {
+      font-size: 24px; font-weight: 900; color: #fff; background: #e10600;
+      width: 34px; height: 32px; line-height: 32px; text-align: center; border-radius: 7px;
+    }
+    .mob-spd-col { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+    #mob-spd { font-size: 20px; font-weight: 900; color: #ff9f43; }
+    #mob-state { font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: 0.5px; }
+    .mob-meta-col { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; color: #cbd5e1; line-height: 1.25; }
+    #mob-ers { color: #38bdf8; font-weight: 800; }
+
+    body.mobile-ui #mob-controls {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      left: max(14px, env(safe-area-inset-left, 14px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      z-index: 22; pointer-events: none;
+    }
+    .mob-side-col { display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
+    .mob-aux-btn {
+      width: 96px; height: 42px; border-radius: 11px;
+      background: rgba(15, 23, 42, 0.78); color: #e2e8f0;
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      font-size: 13px; font-weight: 900; letter-spacing: 0.6px;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    }
+    .mob-aux-btn.ready { background: rgba(250, 204, 21, 0.92); color: #111827; border-color: #fef08a; }
+    .mob-aux-btn.active { background: rgba(2, 132, 199, 0.92); color: #fff; border-color: #7dd3fc; }
+    .mob-aux-btn.ovt-on { background: rgba(245, 158, 11, 0.92); color: #111827; border-color: #fde68a; }
+
+    .mob-pedal {
+      width: 122px; height: 116px; border-radius: 18px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #fff;
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      transition: transform 0.05s, background 0.08s;
+    }
+    #mob-brake {
+      background: rgba(220, 38, 38, 0.36); border: 2.5px solid rgba(248, 113, 113, 0.78);
+    }
+    #mob-brake.pressed { background: rgba(220, 38, 38, 0.85); transform: scale(0.95); }
+    #mob-gas {
+      background: rgba(22, 163, 74, 0.36); border: 2.5px solid rgba(74, 222, 128, 0.78);
+    }
+    #mob-gas.pressed { background: rgba(22, 163, 74, 0.85); transform: scale(0.95); }
+    .mob-pedal span { font-size: 11px; opacity: 0.85; font-weight: 600; margin-top: 3px; }
+
+    body.mobile-ui #aero-alert { top: 56px; font-size: 11.5px; padding: 4px 12px; }
+    body.mobile-ui #brake-alert { top: 86px; font-size: 12px; padding: 4px 14px; }
+    body.mobile-ui #pit-banner { top: 114px; font-size: 11px; padding: 4px 12px; }
+    body.mobile-ui #steer-grip-hud { bottom: max(14px, env(safe-area-inset-bottom, 14px)); min-width: 175px; padding: 5px 10px; }
+    body.mobile-ui .sg-track, body.mobile-ui .sg-grip-row { width: 150px; }
+
+    /* Mobile Start / Gyro Permission Overlay */
+    #mob-start-overlay {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(10, 15, 25, 0.88); backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      color: #fff; text-align: center; padding: 20px;
+    }
+    #mob-start-overlay.show { display: flex; }
+    #btn-mob-launch {
+      background: linear-gradient(135deg, #e10600, #f97316); color: #fff;
+      border: none; border-radius: 14px; padding: 14px 28px;
+      font-size: 17px; font-weight: 900; letter-spacing: 0.8px;
+      box-shadow: 0 8px 28px rgba(225, 6, 0, 0.45);
+    }
+
+    /* Portrait Hint Overlay */
+    #portrait-overlay {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(10, 15, 25, 0.94); color: #fff;
+      flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      text-align: center; padding: 24px;
+    }
+    @media (orientation: portrait) {
+      body.mobile-ui #portrait-overlay.enabled { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div id="crash-vignette"></div>
+  <div id="aero-alert"></div>
+  <div id="brake-alert">🔴 BRAKE! 減速進彎</div>
+  <div id="crash-banner">💥 撞擊護欄！按住煞車可倒車脫困，或按原地重設</div>
+  <div id="pit-banner">🚧 PIT LIMITER ON (80 km/h)</div>
+
+  <!-- Portrait Lock Prompt for Mobile -->
+  <div id="portrait-overlay" class="enabled">
+    <div style="font-size:44px;">📱↻</div>
+    <div style="font-size:20px; font-weight:900;">請將手機橫放開始駕駛</div>
+    <div style="font-size:13px; color:#94a3b8; max-width:280px;">橫屏握持手機像方向盤一樣左右傾斜轉向，左手煞車、右手油門。建議從 Safari「加入主畫面」全螢幕體驗最佳。</div>
+    <button id="btn-dismiss-portrait" style="margin-top:8px; padding:8px 16px;">先忽略提示</button>
+  </div>
+
+  <!-- Mobile Tap-to-Start (unlocks iOS DeviceMotion Gyro + Web Audio) -->
+  <div id="mob-start-overlay">
+    <div style="font-size:22px; font-weight:900; letter-spacing:0.6px;">🏎️ Spa-Francorchamps F1 2026</div>
+    <div style="font-size:13px; color:#cbd5e1; max-width:440px; line-height:1.55;">
+      橫放手機傾斜轉向｜左下煞車・右下油門｜支援真實四角實體碰撞與引擎／輪胎音效
+    </div>
+    <button id="btn-mob-launch">🎯 啟動陀螺儀並開始駕駛</button>
+    <div style="font-size:11.5px; color:#94a3b8;">（iOS Safari 需要點一下按鈕才能開啟體感與音效）</div>
+  </div>
+
+  <!-- Mobile Monoposto Top Bar -->
+  <div id="mob-top-bar">
+    <div class="mob-btn-group">
+      <button class="mob-icon-btn" id="mob-btn-menu">⚙️ 設定</button>
+      <button class="mob-icon-btn" id="mob-btn-cal">🎯 歸零</button>
+      <button class="mob-icon-btn" id="mob-btn-cam">📷 視角</button>
+    </div>
+    <div class="mob-dash">
+      <div id="mob-rpm-strip"></div>
+      <div id="mob-gear">N</div>
+      <div class="mob-spd-col">
+        <div id="mob-spd">0</div>
+        <div id="mob-state">KM/H · TRACK</div>
+      </div>
+      <div class="mob-meta-col">
+        <div id="mob-lap">0:00.00</div>
+        <div id="mob-ers">ERS 100%</div>
+      </div>
+    </div>
+    <div class="mob-btn-group">
+      <button class="mob-icon-btn" id="mob-btn-audio">🔇</button>
+      <button class="mob-icon-btn" id="mob-btn-pit">🔧 進站</button>
+      <button class="mob-icon-btn" id="mob-btn-reset">🔄</button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Pedals & STR / OVT -->
+  <div id="mob-controls">
+    <div class="mob-side-col" style="align-items:flex-start;">
+      <button class="mob-aux-btn" id="mob-ovt">⚡ OVT</button>
+      <div class="mob-pedal" id="mob-brake">BRAKE<span>煞車 / 倒車</span></div>
+    </div>
+    <div class="mob-side-col" style="align-items:flex-end;">
+      <button class="mob-aux-btn" id="mob-str">STR</button>
+      <div class="mob-pedal" id="mob-gas">GAS<span>油門</span></div>
+    </div>
+  </div>
+
+  <!-- Live Steering Center & Front Grip Bar -->
+  <div id="steer-grip-hud">
+    <div class="sg-track">
+      <div class="sg-center"></div>
+      <div id="sg-dot"></div>
+    </div>
+    <div class="sg-grip-row">
+      <span>前輪負載</span>
+      <div class="sg-grip-bg"><div id="sg-grip-bar"></div></div>
+      <span id="sg-grip-txt" style="min-width:30px; text-align:right;">0%</span>
+    </div>
+  </div>
+
+  <!-- Pit Box Tire Change Modal -->
+  <div id="pc-pit-modal">
+    <div style="font-size:15px; font-weight:900; color:#facc15;">🔧 PIT BOX 換胎選單</div>
+    <div class="pc-pit-grid">
+      <button class="pc-pit-btn" data-mu="2.00" style="border-color:#ef4444;">C5 最軟</button>
+      <button class="pc-pit-btn" data-mu="1.96" style="border-color:#ef4444;">C4 偏軟</button>
+      <button class="pc-pit-btn" data-mu="1.92" style="border-color:#facc15;">C3 中性</button>
+      <button class="pc-pit-btn" data-mu="1.88" style="border-color:#e2e8f0;">C2 偏硬</button>
+      <button class="pc-pit-btn" data-mu="1.84" style="border-color:#e2e8f0;">C1 最硬</button>
+      <button class="pc-pit-btn" data-mu="1.45" style="border-color:#22c55e;">Inter 半雨</button>
+      <button class="pc-pit-btn" data-mu="1.20" style="border-color:#38bdf8;">Wet 全雨</button>
+      <button class="pc-pit-btn" id="pc-pit-cancel" style="border-color:#94a3b8; color:#cbd5e1;">取消</button>
+    </div>
+    <div id="pc-pit-status" style="font-size:13.5px; font-weight:700; color:#4ade80;">請選擇要更換的輪胎配方</div>
+  </div>
+
+  <!-- Left Dock (Desktop Panel / Mobile Collapsible Drawer + Minimap) -->
+  <div id="left-dock">
+    <div id="panel">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div><b id="track-title">F1 3D Simulator</b><span class="p2-badge">2026 PRO</span></div>
+        <button id="btn-audio" title="引擎與輪胎音效" style="padding:3px 8px;">🔇 音效</button>
+      </div>
+      <div class="row">
+        <button id="btn-bird">1. 鳥瞰</button>
+        <button id="btn-walk">2. 漫步</button>
+        <button id="btn-car">3. 自動跑圈</button>
+        <button id="btn-drive" class="active">4. 自己開</button>
+      </div>
+      <div class="row">
+        <button id="btn-tcam" class="active">跟車視角</button>
+        <button id="btn-cockpit">車內視角</button>
+        <button id="btn-pause" style="display:none;">Space 暫停</button>
+        <button id="btn-reset">R 原地</button>
+        <button id="btn-start" style="border-color:#38bdf8; color:#7dd3fc;">T 回起點</button>
+        <button id="btn-pit-test" style="border-color:#a855f7; color:#d8b4fe;">P 進站</button>
+        <button id="btn-toggle-setup" style="border-color:#fbbf24; color:#fbbf24;">⚙️ 調校 ▾</button>
+        <button id="btn-toggle-mob-ui" style="border-color:#34d399; color:#6ee7b7;">📱 手機版</button>
+      </div>
+      <div id="hint"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>O</b> 超車電能｜<b>R</b> 原地｜<b>T</b> 回起點</div>
+
+      <div id="setup-collapse">
+        <div class="setup-box">
+          <div class="setup-title">操控與駕駛輔助（告別軌道車）</div>
+          <div class="setup-row">
+            <span>轉向輔助：</span>
+            <select id="sel-steer-assist">
+              <option value="off" selected>無 (純手動＋速度阻尼／推薦)</option>
+              <option value="low">低 (微輔進彎，不吸中線)</option>
+              <option value="med">中 (順暢過彎輔助)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>陀螺儀滿舵：<b id="lbl-gyro-range">34°</b></span>
+            <input id="sl-gyro-range" type="range" min="20" max="55" step="2" value="34">
+          </div>
+          <div class="setup-row">
+            <span>手機自動油門：</span>
+            <select id="sel-auto-gas">
+              <option value="off" selected>關閉 (手動踩油門)</option>
+              <option value="on">開啟 (專心傾斜＋煞車)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>煞車輔助：</span>
+            <select id="sel-brake-assist">
+              <option value="off">無 (看路邊距離牌)</option>
+              <option value="cue" selected>僅紅燈提示</option>
+              <option value="low">輕度自動減速</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>最佳煞車線：</span>
+            <select id="sel-racing-line">
+              <option value="on" selected>開啟 (固定綠/黃/紅)</option>
+              <option value="off">關閉 (純看路邊牌)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>車身穩定 (ESP)：</span>
+            <select id="sel-esp">
+              <option value="off">無 (純硬核)</option>
+              <option value="low" selected>低 (防突然爆甩／推薦)</option>
+              <option value="med">中 (強穩定)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>防滑循跡 (TC)：</span>
+            <select id="sel-tc">
+              <option value="on" selected>開啟 (防止出彎打滑)</option>
+              <option value="off">關閉 (純後驅手控)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>引擎聲浪：</span>
+            <select id="sel-engine-sound">
+              <option value="v6" selected>2026 V6 油電 (帶電機嘯叫)</option>
+              <option value="v8">經典 V8 (高轉清脆)</option>
+              <option value="v10">傳奇 V10 (撕裂高亢)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>2026 ERS 電量：</span>
+            <select id="sel-ers-mode">
+              <option value="auto" selected>標準 (290→345退坡)</option>
+              <option value="overtake">超車 OVT (350kW→337)</option>
+              <option value="harvest">省電回充 (Harvest)</option>
+              <option value="off">無限電 (測試用)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="setup-box">
+          <div class="setup-title">車庫調校（2026 SI 物理）</div>
+          <div class="setup-row">
+            <span>尾翼空力：<b id="lbl-aero">5.0</b></span>
+            <input id="sl-aero" type="range" min="0" max="10" step="0.5" value="5.0">
+          </div>
+          <div class="setup-row">
+            <span>煞車平衡：<b id="lbl-bb">59% 前</b></span>
+            <input id="sl-bb" type="range" min="54" max="64" step="1" value="59">
+          </div>
+          <div class="setup-row">
+            <span>懸吊軟硬：<b id="lbl-susp">5 (中)</b></span>
+            <input id="sl-susp" type="range" min="1" max="10" step="1" value="5">
+          </div>
+          <div class="setup-row">
+            <span>車重：<b id="lbl-mass">775 kg</b></span>
+            <input id="sl-mass" type="range" min="768" max="880" step="5" value="775">
+          </div>
+          <div class="setup-row">
+            <span>輪胎配方：</span>
+            <select id="sel-tire">
+              <option value="2.00">C5 最軟 (μ=2.00)</option>
+              <option value="1.96" selected>C4 偏軟 (μ=1.96)</option>
+              <option value="1.92">C3 中性 (μ=1.92)</option>
+              <option value="1.88">C2 偏硬 (μ=1.88)</option>
+              <option value="1.84">C1 最硬 (μ=1.84)</option>
+              <option value="1.45">Inter 半雨胎 (μ=1.45)</option>
+              <option value="1.20">Wet 全雨胎 (μ=1.20)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>直線模式 (STR)：</span>
+            <select id="sel-aero-mode">
+              <option value="manual" selected>手動 (按 E / STR)</option>
+              <option value="auto">自動 (進區自開)</option>
+              <option value="off">關閉 (純下壓)</option>
+            </select>
+          </div>
+          <div class="setup-row">
+            <span>鍵盤轉向手速：<b id="lbl-steer">1.0</b></span>
+            <input id="sl-steer" type="range" min="0.4" max="2.0" step="0.1" value="1.0">
+          </div>
+        </div>
+
+        <div id="lts-box">
+          <div>理論單圈(LTS)：<b id="v-lts-lap" style="color:#fff;">--:--.---</b></div>
+          <div>理論極速：<b id="v-lts-top" style="color:#fff;">--- km/h</b> ｜ 最低：<b id="v-lts-min" style="color:#fff;">-- km/h</b></div>
+          <div style="color:#94a3b8; font-size:11px;">詳細彎速報表已印在 Console (⌥⌘J)</div>
+        </div>
+      </div>
+    </div>
+    <canvas id="minimap" width="160" height="160"></canvas>
+  </div>
+
+  <!-- Desktop Right Telemetry HUD -->
+  <div id="hud">
+    <div id="paused-txt" style="display:none; color:#ff5252; font-weight:700;">⏸ PAUSED</div>
+    <div class="gear-speed">
+      <span id="v-gear">N</span>
+      <span style="font-size:19px;"><b id="v-spd" style="color:#ff9f43;">0 km/h</b><span id="state-tag"></span></span>
+    </div>
+    <div class="rpm-wrap"><div id="rpm-bar"></div></div>
+    <div class="pedal-row" id="pedal-row">
+      <div class="pedal-bg"><div id="brk-bar"></div></div>
+      <div class="pedal-bg"><div id="thr-bar"></div></div>
+    </div>
+    <div class="ers-wrap" id="ers-row">
+      <span style="color:#38bdf8; font-weight:700;">ERS</span>
+      <div class="ers-bg"><div id="ers-bar"></div></div>
+      <b id="v-ers" style="min-width:44px; text-align:right; color:#e2e8f0;">100%</b>
+    </div>
+    <div>轉速：<b id="v-rpm">4200</b> ｜ 側向：<b id="v-g">0.0 G</b></div>
+    <div>滑角：<b id="v-slip">0.0°</b> ｜ 坡度：<b id="v-s">0.0%</b></div>
+    <div>下壓力：<b id="v-df">0.0 kN</b> ｜ 輸出：<b id="v-pw">0 kW</b></div>
+    <div>空力：<b id="v-aero" style="color:#94a3b8;">CRN</b> ｜ 進度：<b id="v-t">0.000</b></div>
+    <div class="lap-box" id="lap-box">
+      <div>本圈：<b id="v-lap">0:00.00</b> ｜ 上圈：<b id="v-last" style="color:#e2e8f0;">--:--.--</b></div>
+      <div>最佳：<b id="v-best" style="color:#58d68d;">--:--.--</b></div>
+      <div class="sector-row">
+        <div class="sec-cell">S1<b id="v-s1" class="sec-none">--</b></div>
+        <div class="sec-cell">S2<b id="v-s2" class="sec-none">--</b></div>
+        <div class="sec-cell">S3<b id="v-s3" class="sec-none">--</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fps-box">FPS: --</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { buildTrackData } from './spa.js';
+
+    const track = buildTrackData();
+    window.__track = track;
+    const {
+      config, pitLanePts, pitLut, bounds,
+      totalCurveLen, lutSize, ds,
+      lutPos, lutTan, lutRight, lutSignedKappa,
+      lutLeftWall, lutRightWall, lutLeftSurf, lutRightSurf,
+      adaptiveIndices, sampleTrack, sampleSignedKappa, sampleWall
+    } = track;
+
+    const { theme, road, terrain } = config;
+    const sectorSplits = (Array.isArray(config.sectors) && config.sectors.length === 2)
+      ? config.sectors : [0.333, 0.666];
+    const straightZones = Array.isArray(config.straightZones) ? config.straightZones : [];
+    const pitCfg = config.pitLane || null;
+    const gridCfg = config.grid || { count: 20, startBackM: 14, spacingM: 8, latOffset: 3.1, poleSide: -1 };
+
+    function inWrappedRange(t, tStart, tEnd) {
+      const w = ((t % 1) + 1) % 1;
+      if (tStart <= tEnd) return w >= tStart && w <= tEnd;
+      return w >= tStart || w <= tEnd;
+    }
+
+    document.title = `${config.name} 3D (Phase 2)`;
+    document.getElementById('track-title').textContent = `${config.name} 3D`;
+    document.body.style.background = '#' + theme.skyColor.toString(16).padStart(6, '0');
+
+    function inStraightZone(t) {
+      if (straightZones.length === 0) return false;
+      const w = ((t % 1) + 1) % 1;
+      for (let i = 0; i < straightZones.length; i++) {
+        if (w >= straightZones[i][0] && w <= straightZones[i][1]) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 1. 通用 SI 物理核心（2026 F1 近似模型＋8速齒比＋4MJ ERS電池）
+    // =========================================================================
+    const RHO = 1.225;
+    const G = 9.81;
+    const FOV_REF_SPEED = 95;
+
+    // 2026 F1 車身幾何參數
+    const WHEELBASE = 3.4;  // m
+    const CG_FRONT = 1.75;  // 前軸距重心 m (~48.5% 前軸靜載重)
+    const CG_REAR = 1.65;   // 後軸距重心 m (~51.5% 後軸靜載重)
+    const CG_HEIGHT = 0.30; // 重心高度 m
+    const YAW_INERTIA_FACTOR = 1.15;
+
+    // 8 速自動變速箱：各檔在 13,000 RPM 對應的極速 (m/s)
+    // 1檔~112, 2檔~149, 3檔~186, 4檔~223, 5檔~259, 6檔~293, 7檔~326, 8檔~365 km/h
+    const GEAR_MAX_V = [0, 31.1, 41.4, 51.7, 61.9, 71.9, 81.4, 90.6, 101.4];
+    const RPM_IDLE = 4200;
+    const RPM_REDLINE = 13000;
+    const RPM_UPSHIFT = 12250;
+    const RPM_DOWNSHIFT = 8300;
+    const RPM_DOWNSHIFT_BRK = 9600;
+
+    // 2026 ERS 4.0 MJ 電池與單圈 8.5 MJ 回收上限
+    const ERS_CAPACITY_J = 4.0e6;
+    const ERS_HARVEST_LAP_CAP_J = 8.5e6;
+
+    const SETUP_STORAGE_KEY = 'f1_sim_p2_setup_v2';
+    const setup = {
+      aero: 5.0,
+      brakeBias: 0.59,       // 0.54 ~ 0.64（前煞車比例）
+      suspension: 5,         // 1 (軟) ~ 10 (硬)
+      mass: 775,
+      mu: 1.96,
+      steer: 1.0,
+      gyroRange: 34,         // 手機陀螺儀滿舵角度 (deg)
+      autoGas: false,        // 手機自動油門模式
+      aeroMode: 'manual',    // 'manual' | 'auto' | 'off'
+      steerAssist: 'off',    // 預設純手動＋速度阻尼，告別軌道車！
+      brakeAssist: 'cue',    // 'off' | 'cue' | 'low'
+      racingLine: true,      // 動態煞車線（紅/黃/綠）
+      esp: 'low',            // 'off' | 'low' | 'med'（防爆甩穩定器）
+      tc: true,              // 防滑循跡
+      engineSound: 'v6',     // 'v6' | 'v8' | 'v10'
+      ersMode: 'auto'        // 'auto' | 'overtake' | 'harvest' | 'off'
+    };
+
+    function saveSetup() {
+      try { localStorage.setItem(SETUP_STORAGE_KEY, JSON.stringify(setup)); } catch (_) {}
+    }
+
+    function loadSetup() {
+      try {
+        const raw = localStorage.getItem(SETUP_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && typeof saved === 'object') {
+          Object.keys(setup).forEach((k) => {
+            if (saved[k] !== undefined && typeof saved[k] === typeof setup[k]) {
+              setup[k] = saved[k];
+            }
+          });
+        }
+      } catch (_) {}
+    }
+    loadSetup();
+
+    function getAeroParams(isStraightMode = false) {
+      const a = setup.aero;
+      let cdA = 0.78 + a * 0.038 + a * a * 0.0012;
+      let clA = 2.40 + a * 0.22;
+      if (isStraightMode) {
+        cdA *= 0.76;
+        clA *= 0.60;
+      }
+      return { cdA, clA };
+    }
+
+    // 2026 MGU-K 輸出上限（依車速退坡與模式）
+    function getMgukPowerCapW(vMps, ersMode) {
+      const vKmh = Math.abs(vMps) * 3.6;
+      if (vKmh < 50) return 0; // 2026 規則：起步 50 km/h 以上才允許 MGU-K 介入
+      if (ersMode === 'harvest') {
+        if (vKmh >= 310) return 0;
+        return 140000 * Math.max(0, 1 - Math.max(0, vKmh - 260) / 50);
+      }
+      if (ersMode === 'overtake') {
+        // Overtake Mode：350 kW 維持到 337 km/h，線性退坡至 355 km/h 歸零
+        if (vKmh <= 337) return 350000;
+        return 350000 * Math.max(0, (355 - vKmh) / (355 - 337));
+      }
+      // 標準 2026 曲線：290 km/h 以下 350 kW，290→345 km/h 退坡歸零
+      if (vKmh <= 290) return 350000;
+      if (vKmh <= 340) return Math.max(0, 350000 - (vKmh - 290) * 5000);
+      return Math.max(0, 100000 * (345 - vKmh) / 5);
+    }
+
+    // LTS 求解器用之簡化總功率
+    function getPowerW(v) {
+      const pIce = 400000;
+      return pIce + getMgukPowerCapW(v, 'auto');
+    }
+
+    // 內燃機 ICE 隨轉速輸出曲線（400 kW 峰值約在 10,500–12,500 RPM）
+    function getIcePowerW(rpm) {
+      const norm = Math.max(0, Math.min(1, (rpm - 4000) / (11000 - 4000)));
+      const curve = 0.58 + 0.42 * Math.sin(norm * Math.PI * 0.5);
+      const revDrop = rpm > 12600 ? Math.max(0.75, 1 - (rpm - 12600) / 1600) : 1.0;
+      return 400000 * curve * revDrop;
+    }
+
+    function getDownforceN(v, aero) { return 0.5 * RHO * aero.clA * v * v; }
+    function getDragN(v, aero) { return 0.5 * RHO * aero.cdA * v * v; }
+
+    function calcThrottleAccel(v, sinTheta, cosTheta, gripFactor = 1.0, extraDragAccel = 0, isStraightMode = false) {
+      const aero = getAeroParams(isStraightMode);
+      const fDown = getDownforceN(v, aero);
+      const fDrag = getDragN(v, aero);
+      const normalF = Math.max(0, setup.mass * G * cosTheta + fDown);
+      const fTractionMax = 0.65 * setup.mu * gripFactor * normalF;
+      const fDrive = Math.min(getPowerW(v) / Math.max(v, 5.0), fTractionMax);
+      const fRoll = 0.015 * normalF;
+      const fGrade = setup.mass * G * sinTheta;
+      return (fDrive - fDrag - fRoll - fGrade) / setup.mass - extraDragAccel;
+    }
+
+    function calcBrakeDecel(v, sinTheta, cosTheta, gripFactor = 1.0, extraDragAccel = 0) {
+      const aero = getAeroParams(false);
+      const fDown = getDownforceN(v, aero);
+      const fDrag = getDragN(v, aero);
+      const normalF = Math.max(0, setup.mass * G * cosTheta + fDown);
+      const fBrakeTire = 0.92 * setup.mu * gripFactor * normalF;
+      const fRoll = 0.015 * normalF;
+      const fGrade = setup.mass * G * sinTheta;
+      return Math.max(2.0, (fBrakeTire + fDrag + fRoll + fGrade) / setup.mass + extraDragAccel);
+    }
+
+    // =========================================================================
+    // 2. 內建單圈理論求解器（LTS）
+    // =========================================================================
+    const lutSpeedMps = new Float32Array(lutSize);
+    let rlReady = false;
+
+    function formatTimeLong(sec) {
+      if (!isFinite(sec)) return '--:--.---';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      const ms = Math.floor((sec % 1) * 1000);
+      return `${m}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+    }
+
+    function solveLapTelemetry(logToConsole = true) {
+      const aero = getAeroParams(false);
+      const hasZones = straightZones.length > 0;
+
+      for (let k = 0; k < lutSize; k++) {
+        const kappa = Math.abs(lutSignedKappa[k]);
+        const sinT = lutTan[k].y;
+        const cosT = Math.sqrt(Math.max(0.01, 1 - sinT * sinT));
+        const denom = kappa - (setup.mu * RHO * aero.clA) / (2 * setup.mass);
+        if (denom <= 1e-5) lutSpeedMps[k] = 115;
+        else lutSpeedMps[k] = Math.min(115, Math.sqrt((setup.mu * G * cosT) / denom));
+      }
+
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < lutSize; k++) {
+          const next = (k + 1) % lutSize;
+          const v = lutSpeedMps[k];
+          const sinT = lutTan[k].y;
+          const cosT = Math.sqrt(Math.max(0.01, 1 - sinT * sinT));
+          const latAccelNeed = Math.abs(lutSignedKappa[k]) * v * v;
+          const zoneOk = hasZones ? inStraightZone(k / lutSize) : (latAccelNeed < 1.8 * G);
+          const isStr = setup.aeroMode !== 'off' && v > 45 && zoneOk && latAccelNeed < 2.4 * G;
+          const a = calcThrottleAccel(v, sinT, cosT, 1.0, 0, isStr);
+          const v2 = v * v + 2 * a * ds;
+          const vReach = v2 > 1 ? Math.sqrt(v2) : 1;
+          if (vReach < lutSpeedMps[next]) lutSpeedMps[next] = vReach;
+        }
+      }
+
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = lutSize - 1; k >= 0; k--) {
+          const prev = (k - 1 + lutSize) % lutSize;
+          const v = lutSpeedMps[k];
+          const sinT = lutTan[prev].y;
+          const cosT = Math.sqrt(Math.max(0.01, 1 - sinT * sinT));
+          const decel = calcBrakeDecel(v, sinT, cosT, 1.0, 0);
+          const vReach = Math.sqrt(v * v + 2 * decel * ds);
+          if (vReach < lutSpeedMps[prev]) lutSpeedMps[prev] = vReach;
+        }
+      }
+
+      const smoothV = new Float32Array(lutSize);
+      for (let k = 0; k < lutSize; k++) {
+        let sum = 0;
+        for (let j = -3; j <= 3; j++) sum += lutSpeedMps[(k + j + lutSize) % lutSize];
+        smoothV[k] = sum / 7;
+      }
+      lutSpeedMps.set(smoothV);
+
+      let lapSec = 0, maxV = 0, minV = Infinity, maxK = 0;
+      for (let k = 0; k < lutSize; k++) {
+        const v = lutSpeedMps[k];
+        lapSec += ds / Math.max(1, v);
+        if (v > maxV) { maxV = v; maxK = k; }
+        if (v < minV) minV = v;
+      }
+
+      document.getElementById('v-lts-lap').textContent = formatTimeLong(lapSec);
+      document.getElementById('v-lts-top').textContent = `${(maxV * 3.6).toFixed(1)} km/h`;
+      document.getElementById('v-lts-min').textContent = `${(minV * 3.6).toFixed(1)} km/h`;
+      if (rlReady) refreshRacingLineStatic();
+
+      if (logToConsole) {
+        const corners = [];
+        const win = 35;
+        for (let k = 0; k < lutSize; k++) {
+          const v = lutSpeedMps[k];
+          if (v * 3.6 > 305) continue;
+          let isMin = true;
+          for (let j = -win; j <= win; j++) {
+            if (j !== 0 && lutSpeedMps[(k + j + lutSize) % lutSize] < v) { isMin = false; break; }
+          }
+          if (isMin && (corners.length === 0 || Math.abs(k - corners[corners.length - 1].k) > 80)) {
+            corners.push({ k, t: (k / lutSize).toFixed(3), kmh: (v * 3.6).toFixed(1) });
+          }
+        }
+        console.log(
+          `[LTS 回測] ${config.name} (${totalCurveLen.toFixed(0)}m) | Aero=${setup.aero} (STR:${setup.aeroMode}) | Mass=${setup.mass}kg | μ=${setup.mu}\n` +
+          `  單圈: ${formatTimeLong(lapSec)} | 極速: ${(maxV * 3.6).toFixed(1)} km/h (t=${(maxK / lutSize).toFixed(3)}) | 最低速: ${(minV * 3.6).toFixed(1)} km/h\n` +
+          `  各彎 Apex 速度: ` + corners.map(c => `t=${c.t}:${c.kmh}`).join(' | ')
+        );
+      }
+    }
+
+    function sampleAutoSpeed(t) {
+      const w = ((t % 1) + 1) % 1;
+      const fIdx = w * lutSize;
+      const i0 = Math.floor(fIdx) % lutSize;
+      const i1 = (i0 + 1) % lutSize;
+      return lutSpeedMps[i0] + (lutSpeedMps[i1] - lutSpeedMps[i0]) * (fIdx - Math.floor(fIdx));
+    }
+
+    solveLapTelemetry(true);
+
+    // =========================================================================
+    // 3. Three.js 場景、燈光與鏡頭
+    // =========================================================================
+    const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(theme.skyColor);
+    scene.fog = new THREE.Fog(theme.fogColor, 280, 1250);
+
+    const birdCamPos = new THREE.Vector3(
+      bounds.centerX - bounds.span * 0.25,
+      bounds.centerY + bounds.span * 0.48,
+      bounds.centerZ + bounds.span * 0.55
+    );
+    const birdCamTarget = new THREE.Vector3(bounds.centerX, bounds.centerY, bounds.centerZ);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 8000);
+    camera.position.copy(birdCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.35 : 1.75));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.shadowMap.enabled = false;
+    document.body.appendChild(renderer.domElement);
+
+    const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.zoomSpeed = 3.0;
+    controls.panSpeed = 2.5;
+    controls.target.copy(birdCamTarget);
+    controls.enabled = false;
+
+    // 漸層天空穹頂（比利時阿登晴空＋柔霧地平線＋陽光暈）
+    (function buildSkyDome() {
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0.00, '#1d4ed8');
+      g.addColorStop(0.28, '#3b82f6');
+      g.addColorStop(0.46, '#93c5fd');
+      g.addColorStop(0.51, '#dbeafe');
+      g.addColorStop(0.56, '#b8d4eb');
+      g.addColorStop(1.00, '#5a7f46');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(4200, 24, 16),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
+      );
+      dome.position.set(bounds.centerX, bounds.centerY, bounds.centerZ);
+      scene.add(dome);
+    })();
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x35532b, 1.15));
+    const sunLight = new THREE.DirectionalLight(0xfff5dc, 1.85);
+    sunLight.position.set(650, 1200, 480);
+    scene.add(sunLight);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    rimLight.position.set(-500, 400, -600);
+    scene.add(rimLight);
+
+    // =========================================================================
+    // 3.5 實體牆碰撞註冊表（視覺＝物理：凡是畫出來的護欄、P房圍牆與建物都會自動註冊）
+    // =========================================================================
+    const WALL_CELL = 24;
+    const wallSegments = [];
+    const wallGrid = new Map();
+
+    function registerWallSegment(x0, z0, x1, z1, nxHint, nzHint, twoSided = false) {
+      const dx = x1 - x0, dz = z1 - z0;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 1e-4) return;
+      const len = Math.sqrt(lenSq);
+      let nx = -dz / len, nz = dx / len;
+      if (nx * nxHint + nz * nzHint < 0) { nx = -nx; nz = -nz; }
+      const seg = { x0, z0, x1, z1, dx, dz, lenSq, nx, nz, twoSided };
+      const id = wallSegments.length;
+      wallSegments.push(seg);
+
+      const minCx = Math.floor((Math.min(x0, x1) - 3) / WALL_CELL);
+      const maxCx = Math.floor((Math.max(x0, x1) + 3) / WALL_CELL);
+      const minCz = Math.floor((Math.min(z0, z1) - 3) / WALL_CELL);
+      const maxCz = Math.floor((Math.max(z0, z1) + 3) / WALL_CELL);
+      for (let cx = minCx; cx <= maxCx; cx++) {
+        for (let cz = minCz; cz <= maxCz; cz++) {
+          const key = cx * 73856093 ^ cz * 19349663;
+          let bucket = wallGrid.get(key);
+          if (!bucket) { bucket = []; wallGrid.set(key, bucket); }
+          bucket.push(id);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. 地形、賽道、起跑線、緩衝區、護欄、煞車距離牌與場邊設施
+    // =========================================================================
+    const coarsePts = [];
+    for (let k = 0; k < lutSize; k += 10) {
+      coarsePts.push({
+        x: lutPos[k].x, y: lutPos[k].y, z: lutPos[k].z,
+        clear: Math.max(lutLeftWall[k], lutRightWall[k]) + 14
+      });
+    }
+
+    function evalTerrainHeight(x, z) {
+      let minD2 = Infinity, nearest = coarsePts[0];
+      for (let i = 0; i < coarsePts.length; i++) {
+        const p = coarsePts[i];
+        const dx = x - p.x, dz = z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD2) { minD2 = d2; nearest = p; }
+      }
+      const dist = Math.sqrt(minD2);
+      if (dist <= nearest.clear) return { y: nearest.y - 2.4, dist, clear: nearest.clear };
+
+      const blend = Math.min(1, (dist - nearest.clear) / 85);
+      const smooth = blend * blend * (3 - 2 * blend);
+      const wave =
+        Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * terrain.waveAmp1 +
+        Math.sin((x + z) * 0.0085) * terrain.waveAmp2 +
+        Math.cos(x * 0.015 - z * 0.012) * terrain.waveAmp3;
+      return { y: (nearest.y - 2.4) + smooth * (terrain.baseRise + wave), dist, clear: nearest.clear };
+    }
+
+    function buildTerrain() {
+      const geo = new THREE.PlaneGeometry(terrain.size, terrain.size, 160, 160);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+      const cGrass = new THREE.Color(theme.grassColor);
+      const cForest = new THREE.Color(theme.forestColor);
+      const cRidge = new THREE.Color(theme.ridgeColor);
+      const tmpC = new THREE.Color();
+
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        const { y, dist, clear } = evalTerrainHeight(x, z);
+        pos.setY(i, y);
+        if (dist < clear + 12) tmpC.copy(cGrass);
+        else {
+          const hMix = Math.max(0, Math.min(1, (y - 15) / 95));
+          tmpC.copy(cForest).lerp(cRidge, hMix * 0.65);
+        }
+        colors[i * 3] = tmpC.r; colors[i * 3 + 1] = tmpC.g; colors[i * 3 + 2] = tmpC.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    }
+    scene.add(buildTerrain());
+
+    function createRoadTexture(hideRightKerb = false) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#383d46';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const grad = ctx.createLinearGradient(56, 0, 456, 0);
+      grad.addColorStop(0.0, 'rgba(30,33,38,0)');
+      grad.addColorStop(0.28, 'rgba(22,25,30,0.22)');
+      grad.addColorStop(0.5, 'rgba(35,39,46,0.08)');
+      grad.addColorStop(0.72, 'rgba(22,25,30,0.22)');
+      grad.addColorStop(1.0, 'rgba(30,33,38,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(56, 0, 400, 512);
+
+      for (let i = 0; i < 900; i++) {
+        const x = 52 + Math.random() * (hideRightKerb ? 456 : 408);
+        const y = Math.random() * 512;
+        const alpha = 0.025 + Math.random() * 0.035;
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha * 1.4})`;
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+
+      // 輔助函式：畫多條平行 FIA 路緣石（紅／黃／白／深灰交錯，避免單一條細帶）
+      const drawMultiKerb = (xStart, width, flip) => {
+        const stripeW = width / 4;
+        const pal = flip
+          ? ['#334155', '#f8fafc', theme.kerbB, theme.kerbA]
+          : [theme.kerbA, theme.kerbB, '#f8fafc', '#334155'];
+        for (let s = 0; s < 4; s++) {
+          const sx = xStart + s * stripeW;
+          ctx.fillStyle = pal[s];
+          ctx.fillRect(sx, 0, stripeW + 0.5, 256);
+          ctx.fillStyle = pal[(s + 2) % 4];
+          ctx.fillRect(sx, 256, stripeW + 0.5, 256);
+        }
+      };
+
+      // 左側多條 FIA 路緣石＋白線
+      drawMultiKerb(0, 40, false);
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(41, 0, 9, 512);
+
+      // 右側：一般路段畫多條 FIA 路緣石＋白線；維修道進出匯流段只畫淡虛引導白線
+      if (!hideRightKerb) {
+        drawMultiKerb(472, 40, true);
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(462, 0, 9, 512);
+      } else {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+        for (let y = 0; y < 512; y += 64) {
+          ctx.fillRect(462, y, 7, 34);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGravelTexture() {
+      // 真實 Spa 灰白細顆粒碎石池貼圖（帶草皮/路邊銳利交界，徹底告別模糊淡黃色）
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      // 內側（靠賽道 u=0）保留一小段銳利草皮邊界，接著進入碎石池
+      ctx.fillStyle = '#4c7c36';
+      ctx.fillRect(0, 0, 56, 512);
+      ctx.fillStyle = '#78756e';
+      ctx.fillRect(56, 0, 6, 512); // 碎石池邊緣溝槽陰影
+      ctx.fillStyle = '#b9b4a8';
+      ctx.fillRect(62, 0, 450, 512);
+
+      // 耙平紋路（平行賽道）＋細碎石顆粒
+      ctx.fillStyle = 'rgba(0,0,0,0.045)';
+      for (let x = 74; x < 512; x += 18) ctx.fillRect(x, 0, 5, 512);
+      for (let i = 0; i < 4200; i++) {
+        const x = 62 + Math.random() * 450;
+        const y = Math.random() * 512;
+        const sz = 1.5 + Math.random() * 2.2;
+        const v = Math.random();
+        if (v < 0.35) ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        else if (v < 0.72) ctx.fillStyle = 'rgba(90,86,78,0.26)';
+        else ctx.fillStyle = 'rgba(135,128,116,0.24)';
+        ctx.fillRect(x, y, sz, sz);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createRunoffStripTexture() {
+      // 真實 Spa 平行紅／黃／深灰柏油緩衝區貼圖（平行賽道延伸，徹底消除急彎放射狀變形）
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#464c56';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // 全寬多條平行紅／黃／深灰高摩擦條紋帶（覆蓋整片緩衝區，避免像單一條膠帶）
+      const bands = [
+        [0, 64, '#dc2626'],
+        [64, 128, '#eab308'],
+        [128, 192, '#dc2626'],
+        [192, 256, '#eab308'],
+        [256, 320, '#dc2626'],
+        [320, 384, '#eab308'],
+        [384, 448, '#dc2626'],
+        [448, 512, '#464c56']
+      ];
+      bands.forEach(([x0, x1, col]) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(x0, 0, x1 - x0, 512);
+      });
+
+      // 柏油細顆粒質感
+      for (let i = 0; i < 1200; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createGuardrailTexture() {
+      // 直道賽道護欄：金屬底座＋簡約 F1 場邊看板色塊（告別國道灰鐵板）
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, 512, 128);
+      // 場邊看板色塊（深綠／紅白／深藍交替）
+      ctx.fillStyle = '#065f46'; ctx.fillRect(0, 6, 170, 74);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(14, 34, 142, 16);
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(172, 6, 168, 74);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(190, 32, 132, 20);
+      ctx.fillStyle = '#1d4ed8'; ctx.fillRect(342, 6, 170, 74);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(360, 34, 134, 16);
+      // 下方雙層金屬防撞樑
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 84, 512, 18);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(0, 102, 512, 8);
+      ctx.fillStyle = '#94a3b8'; ctx.fillRect(0, 110, 512, 14);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = maxAniso; tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTecProTexture() {
+      // 重煞彎／緩衝區外側：紅白相間 TecPro 吸能護欄＋下方輪胎牆陰影
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 128, 92);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(128, 0, 128, 92);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(0, 44, 256, 8);
+      ctx.fillRect(124, 0, 6, 92);
+      ctx.fillRect(250, 0, 6, 92);
+      // 底部黑色輪胎牆底座
+      ctx.fillStyle = '#18181b'; ctx.fillRect(0, 92, 256, 36);
+      ctx.fillStyle = '#27272a';
+      for (let x = 8; x < 256; x += 32) ctx.fillRect(x, 96, 22, 28);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = maxAniso; tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createCatchFenceTexture() {
+      // FIA 鐵絲防護網（半透明網格＋金屬立柱）
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 128);
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.52)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= 256; x += 16) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke();
+      }
+      for (let y = 0; y <= 128; y += 16) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+      }
+      // 頂部橫樑與每段金屬立柱
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+      ctx.fillRect(0, 0, 256, 6);
+      ctx.fillRect(0, 0, 7, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = maxAniso; tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const halfRoad = road.totalWidth * 0.5;
+    const kerbStart = road.kerbStart;
+    const roadEdge = road.roadEdge;
+
+    function buildAdaptiveTrack() {
+      const group = new THREE.Group();
+      const n = adaptiveIndices.length;
+      const normPos = [], normUv = [], normIdx = [];
+      const mergePos = [], mergeUv = [], mergeIdx = [];
+      let accumDist = 0;
+
+      const isMergeSeg = (tVal) => {
+        if (!pitCfg) return false;
+        const em = pitCfg.entryMergeT, xm = pitCfg.exitMergeT;
+        return (em && inWrappedRange(tVal, em[0], em[1])) || (xm && inWrappedRange(tVal, xm[0], xm[1]));
+      };
+
+      const pushSeg = (posArr, uvArr, idxArr, p0, r0, v0, p1, r1, v1) => {
+        const b = posArr.length / 3;
+        posArr.push(
+          p0.x - r0.x * halfRoad, p0.y, p0.z - r0.z * halfRoad,
+          p0.x + r0.x * halfRoad, p0.y, p0.z + r0.z * halfRoad,
+          p1.x - r1.x * halfRoad, p1.y, p1.z - r1.z * halfRoad,
+          p1.x + r1.x * halfRoad, p1.y, p1.z + r1.z * halfRoad
+        );
+        uvArr.push(0, v0, 1, v0, 0, v1, 1, v1);
+        idxArr.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      };
+
+      for (let i = 0; i < n - 1; i++) {
+        const i0 = adaptiveIndices[i], i1 = adaptiveIndices[i + 1];
+        const p0 = lutPos[i0], r0 = lutRight[i0];
+        const p1 = lutPos[i1], r1 = lutRight[i1];
+        const v0 = accumDist / road.tileLength;
+        accumDist += p0.distanceTo(p1);
+        const v1 = accumDist / road.tileLength;
+        const tMid = i0 / lutSize;
+
+        if (isMergeSeg(tMid)) {
+          pushSeg(mergePos, mergeUv, mergeIdx, p0, r0, v0, p1, r1, v1);
+        } else {
+          pushSeg(normPos, normUv, normIdx, p0, r0, v0, p1, r1, v1);
+        }
+      }
+
+      const makeMesh = (pos, uv, idx, mat) => {
+        if (idx.length === 0) return null;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        return new THREE.Mesh(g, mat);
+      };
+
+      const mNorm = makeMesh(normPos, normUv, normIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(false) }));
+      const mMerge = makeMesh(mergePos, mergeUv, mergeIdx, new THREE.MeshLambertMaterial({ map: createRoadTexture(true) }));
+      if (mNorm) group.add(mNorm);
+      if (mMerge) group.add(mMerge);
+      return group;
+    }
+    scene.add(buildAdaptiveTrack());
+
+    function buildStartFinishLine() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      const cols = 16, rows = 2;
+      const cw = c.width / cols, ch = 88 / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? '#f8fafc' : '#111827';
+          ctx.fillRect(col * cw, r * ch, cw, ch);
+        }
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 96, c.width, 32);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = maxAniso;
+      tex.colorSpace = THREE.SRGBColorSpace;
+
+      const p = lutPos[0], tan = lutTan[0], r = lutRight[0];
+      const hw = kerbStart, hl = 1.6, yLift = 0.03;
+
+      const bl = new THREE.Vector3(p.x - r.x * hw - tan.x * hl, p.y - tan.y * hl + yLift, p.z - r.z * hw - tan.z * hl);
+      const br = new THREE.Vector3(p.x + r.x * hw - tan.x * hl, p.y - tan.y * hl + yLift, p.z + r.z * hw - tan.z * hl);
+      const fl = new THREE.Vector3(p.x - r.x * hw + tan.x * hl, p.y + tan.y * hl + yLift, p.z - r.z * hw + tan.z * hl);
+      const fr = new THREE.Vector3(p.x + r.x * hw + tan.x * hl, p.y + tan.y * hl + yLift, p.z + r.z * hw + tan.z * hl);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        bl.x, bl.y, bl.z,  br.x, br.y, br.z,
+        fl.x, fl.y, fl.z,  fr.x, fr.y, fr.z
+      ], 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+      geo.setIndex([0, 1, 2, 1, 3, 2]);
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshLambertMaterial({
+        map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      scene.add(new THREE.Mesh(geo, mat));
+    }
+    buildStartFinishLine();
+
+    // 20 個標準左右交錯發車格（Grid Boxes）
+    function buildStartingGrid() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 128, 256);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 14;
+      // 畫出 F1 發車格 U 型前框與對位線
+      ctx.beginPath();
+      ctx.moveTo(10, 120); ctx.lineTo(10, 16); ctx.lineTo(118, 16); ctx.lineTo(118, 120);
+      ctx.stroke();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(10, 56, 108, 10); // 前輪對位黃線
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+
+      const hw = 1.25, hl = 2.6, yLift = 0.035;
+      for (let i = 0; i < gridCfg.count; i++) {
+        const backM = gridCfg.startBackM + i * gridCfg.spacingM;
+        const tBox = (1 - (backM / totalCurveLen)) % 1;
+        const side = (i % 2 === 0 ? gridCfg.poleSide : -gridCfg.poleSide);
+        const p = new THREE.Vector3(), tan = new THREE.Vector3(), r = new THREE.Vector3();
+        sampleTrack(tBox, p, tan, r);
+        const cx = p.x + r.x * side * gridCfg.latOffset;
+        const cz = p.z + r.z * side * gridCfg.latOffset;
+
+        const bl = [cx - r.x * hw - tan.x * hl, p.y - tan.y * hl + yLift, cz - r.z * hw - tan.z * hl];
+        const br = [cx + r.x * hw - tan.x * hl, p.y - tan.y * hl + yLift, cz + r.z * hw - tan.z * hl];
+        const fl = [cx - r.x * hw + tan.x * hl, p.y + tan.y * hl + yLift, cz - r.z * hw + tan.z * hl];
+        const fr = [cx + r.x * hw + tan.x * hl, p.y + tan.y * hl + yLift, cz + r.z * hw + tan.z * hl];
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([...bl, ...br, ...fl, ...fr], 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+        geo.setIndex([0, 1, 2, 1, 3, 2]);
+        scene.add(new THREE.Mesh(geo, mat));
+      }
+    }
+    buildStartingGrid();
+
+    // 起跑線龍門架（兩根立柱架設在左右護欄外側，橫跨整個賽道＋5 組起跑燈箱）
+    function buildStartGantry() {
+      const p = lutPos[0], tan = lutTan[0];
+      const leftOut = lutLeftWall[0] + 1.4;
+      const rightOut = lutRightWall[0] + 1.4;
+      const span = leftOut + rightOut;
+      const midX = (rightOut - leftOut) * 0.5;
+      const height = 7.4;
+
+      const group = new THREE.Group();
+      const steelMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const trimMat = new THREE.MeshLambertMaterial({ color: 0xe10600 });
+      const lightBoxMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      const redLensMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+
+      // 左、右立柱（在護欄外側）
+      const pillarGeo = new THREE.BoxGeometry(0.9, height, 0.9);
+      const pL = new THREE.Mesh(pillarGeo, steelMat); pL.position.set(leftOut, height * 0.5, 0);
+      const pR = new THREE.Mesh(pillarGeo, steelMat); pR.position.set(-rightOut, height * 0.5, 0);
+
+      // 橫跨桁架與紅色飾條
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 1.2, 1.2, 1.0), steelMat);
+      beam.position.set(-midX, height - 0.5, 0);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(span + 1.3, 0.25, 1.06), trimMat);
+      trim.position.set(-midX, height + 0.15, 0);
+      group.add(pL, pR, beam, trim);
+
+      // 5 組 F1 起跑燈箱（掛在賽道正上方）
+      const podGeo = new THREE.BoxGeometry(0.55, 0.95, 0.45);
+      const lensGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12);
+      lensGeo.rotateX(Math.PI / 2);
+      for (let i = -2; i <= 2; i++) {
+        const pod = new THREE.Mesh(podGeo, lightBoxMat);
+        pod.position.set(i * 1.45, height - 1.55, 0);
+        const lTop = new THREE.Mesh(lensGeo, redLensMat); lTop.position.set(0, 0.2, -0.24);
+        const lBot = new THREE.Mesh(lensGeo, redLensMat); lBot.position.set(0, -0.2, -0.24);
+        pod.add(lTop, lBot);
+        group.add(pod);
+      }
+
+      group.position.set(p.x, p.y, p.z);
+      group.rotation.y = Math.atan2(tan.x, tan.z);
+      scene.add(group);
+    }
+    buildStartGantry();
+
+    // 自動在所有重煞彎道入彎前插上 150m / 100m / 50m 距離牌（通用任何賽道）
+    function buildBrakingBoards() {
+      const makeBoardMat = (label) => {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 160;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 256, 160);
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, 242, 146);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 94px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, 128, 86);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return new THREE.MeshLambertMaterial({ map: tex });
+      };
+
+      const mats = { 150: makeBoardMat('150'), 100: makeBoardMat('100'), 50: makeBoardMat('50') };
+      const backMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+      const postMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+      const boardGeo = new THREE.BoxGeometry(2.1, 1.35, 0.12);
+      const postGeo = new THREE.BoxGeometry(0.14, 1.2, 0.14);
+
+      // 找出需要明顯煞車的彎道 Apex
+      const win = 35;
+      const heavyCorners = [];
+      for (let k = 0; k < lutSize; k++) {
+        const vApex = lutSpeedMps[k];
+        if (vApex * 3.6 > 215) continue;
+        let isMin = true;
+        for (let j = -win; j <= win; j++) {
+          if (j !== 0 && lutSpeedMps[(k + j + lutSize) % lutSize] < vApex) { isMin = false; break; }
+        }
+        if (!isMin) continue;
+        if (heavyCorners.length > 0 && Math.abs(k - heavyCorners[heavyCorners.length - 1]) < 90) continue;
+
+        // 往前 180m 檢查進彎前速度是否明顯高於彎心速度（至少掉速 60 km/h）
+        const kBefore = (k - Math.round(180 / ds) + lutSize) % lutSize;
+        let vApproach = vApex;
+        for (let s = 0; s < Math.round(180 / ds); s += 4) {
+          const v = lutSpeedMps[(k - s + lutSize) % lutSize];
+          if (v > vApproach) vApproach = v;
+        }
+        if ((vApproach - vApex) * 3.6 >= 60) {
+          heavyCorners.push(k);
+        }
+      }
+
+      heavyCorners.forEach((kApex) => {
+        // 往回找入彎起點（曲率剛開始顯著增加處，約在 Apex 前 20~40m）
+        let kEntry = (kApex - Math.round(22 / ds) + lutSize) % lutSize;
+        // 判斷彎向，把距離牌插在入彎「外側」（車手視線正前方）
+        const turnSign = lutSignedKappa[kApex] >= 0 ? -1 : 1; // 右彎插左側(-1)，左彎插右側(+1)
+
+        [150, 100, 50].forEach((distM) => {
+          const kPos = (kEntry - Math.round(distM / ds) + lutSize) % lutSize;
+          const p = lutPos[kPos], tan = lutTan[kPos], r = lutRight[kPos];
+          const wallD = turnSign < 0 ? lutLeftWall[kPos] : lutRightWall[kPos];
+          const off = Math.min(wallD - 1.2, halfRoad + 2.0) * turnSign;
+
+          const group = new THREE.Group();
+          const board = new THREE.Mesh(boardGeo, [backMat, backMat, backMat, backMat, backMat, mats[distM]]);
+          board.position.set(0, 1.55, 0);
+          const pL = new THREE.Mesh(postGeo, postMat); pL.position.set(-0.75, 0.55, 0);
+          const pR = new THREE.Mesh(postGeo, postMat); pR.position.set(0.75, 0.55, 0);
+          group.add(board, pL, pR);
+
+          group.position.set(p.x + r.x * off, p.y, p.z + r.z * off);
+          group.rotation.y = Math.atan2(tan.x, tan.z);
+          scene.add(group);
+        });
+      });
+    }
+    buildBrakingBoards();
+
+    // 理論最佳賽車線（橡皮筋最小曲率演算法＋加寬 >>> 箭頭樣式，固定綠/黃/紅）
+    const RL_STEP = 2;
+    const RL_COUNT = Math.floor(lutSize / RL_STEP);
+    let racingLineMesh = null;
+    let racingLineColors = null;
+    const rlStaticColors = new Float32Array(RL_COUNT * 3);
+    const rlOffsets = new Float32Array(RL_COUNT);
+
+    function createRacingLineChevronTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      // 畫出往前指的雙層俐落箭頭（>>>），搭配頂點顏色自動染成綠／黃／紅
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.beginPath();
+      ctx.moveTo(64, 14);
+      ctx.lineTo(114, 72);
+      ctx.lineTo(92, 72);
+      ctx.lineTo(64, 40);
+      ctx.lineTo(36, 72);
+      ctx.lineTo(14, 72);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.beginPath();
+      ctx.moveTo(64, 62);
+      ctx.lineTo(104, 108);
+      ctx.lineTo(86, 108);
+      ctx.lineTo(64, 82);
+      ctx.lineTo(42, 108);
+      ctx.lineTo(24, 108);
+      ctx.closePath();
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function computeOptimalRacingLineOffsets() {
+      // 橡皮筋最小曲率求解（Minimum-Curvature Elastic String Solver）：
+      // 先在 500 個粗節點上把彈性鋼絲在賽道寬度內拉緊，自然形成最順暢的外→內→外走線，徹底消除蛇行
+      const coarseStep = 8;
+      const N = Math.floor(lutSize / coarseStep);
+      const maxOff = kerbStart - 1.65;
+      const alpha = new Float32Array(N);
+      const cx = new Float32Array(N), cz = new Float32Array(N);
+      const rx = new Float32Array(N), rz = new Float32Array(N);
+
+      for (let i = 0; i < N; i++) {
+        const k = i * coarseStep;
+        cx[i] = lutPos[k].x; cz[i] = lutPos[k].z;
+        rx[i] = lutRight[k].x; rz[i] = lutRight[k].z;
+      }
+
+      // Gauss-Seidel 超鬆弛迭代：讓每點盡量貼近前後鄰點的中點（最小化整圈總曲率）
+      const omega = 1.45;
+      for (let iter = 0; iter < 360; iter++) {
+        for (let i = 0; i < N; i++) {
+          const iPrev = (i - 1 + N) % N;
+          const iNext = (i + 1) % N;
+          const pxPrev = cx[iPrev] + rx[iPrev] * alpha[iPrev];
+          const pzPrev = cz[iPrev] + rz[iPrev] * alpha[iPrev];
+          const pxNext = cx[iNext] + rx[iNext] * alpha[iNext];
+          const pzNext = cz[iNext] + rz[iNext] * alpha[iNext];
+          const mx = 0.5 * (pxPrev + pxNext) - cx[i];
+          const mz = 0.5 * (pzPrev + pzNext) - cz[i];
+          const targetA = mx * rx[i] + mz * rz[i];
+          let nextA = alpha[i] + omega * (targetA - alpha[i]);
+          if (nextA > maxOff) nextA = maxOff;
+          else if (nextA < -maxOff) nextA = -maxOff;
+          alpha[i] = nextA;
+        }
+      }
+
+      // 三次樣條插值回 RL_COUNT 個細節點，讓急彎圓滑無折角
+      const ratio = RL_COUNT / N;
+      for (let i = 0; i < RL_COUNT; i++) {
+        const f = i / ratio;
+        const i1 = Math.floor(f) % N;
+        const t = f - Math.floor(f);
+        const i0 = (i1 - 1 + N) % N;
+        const i2 = (i1 + 1) % N;
+        const i3 = (i1 + 2) % N;
+        const a0 = alpha[i0], a1 = alpha[i1], a2 = alpha[i2], a3 = alpha[i3];
+        const t2 = t * t, t3 = t2 * t;
+        const val = 0.5 * (
+          (2 * a1) +
+          (-a0 + a2) * t +
+          (2 * a0 - 5 * a1 + 4 * a2 - a3) * t2 +
+          (-a0 + 3 * a1 - 3 * a2 + a3) * t3
+        );
+        rlOffsets[i] = Math.max(-maxOff, Math.min(maxOff, val));
+      }
+    }
+
+    function buildRacingLine() {
+      computeOptimalRacingLineOffsets();
+      const positions = [];
+      const uvs = [];
+      const colors = [];
+      const indices = [];
+      const halfW = 0.85; // 加寬至 1.7m（接近車寬），視覺更自然好對齊
+      const yLift = 0.055;
+      let accumDist = 0;
+
+      for (let i = 0; i <= RL_COUNT; i++) {
+        const idx = i % RL_COUNT;
+        const k = idx * RL_STEP;
+        const p = lutPos[k], r = lutRight[k];
+        const off = rlOffsets[idx];
+        const cx = p.x + r.x * off;
+        const cz = p.z + r.z * off;
+        if (i > 0) {
+          const prevIdx = (i - 1) % RL_COUNT;
+          const pk = prevIdx * RL_STEP;
+          const pp = lutPos[pk], pr = lutRight[pk];
+          const poff = rlOffsets[prevIdx];
+          accumDist += Math.hypot(cx - (pp.x + pr.x * poff), cz - (pp.z + pr.z * poff));
+        }
+        positions.push(
+          cx - r.x * halfW, p.y + yLift, cz - r.z * halfW,
+          cx + r.x * halfW, p.y + yLift, cz + r.z * halfW
+        );
+        const vCoord = -accumDist / 5.5; // 每 5.5m 一個往前指的箭頭
+        uvs.push(0, vCoord, 1, vCoord);
+        colors.push(0.13, 0.77, 0.37, 0.13, 0.77, 0.37);
+        if (i < RL_COUNT) {
+          const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+          indices.push(a, b, c, b, d, c);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      const colorAttr = new THREE.Float32BufferAttribute(colors, 3);
+      geo.setAttribute('color', colorAttr);
+      geo.setIndex(indices);
+
+      const mat = new THREE.MeshBasicMaterial({
+        map: createRacingLineChevronTexture(),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.90,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3
+      });
+      racingLineMesh = new THREE.Mesh(geo, mat);
+      racingLineColors = colorAttr;
+      racingLineMesh.visible = setup.racingLine;
+      scene.add(racingLineMesh);
+    }
+
+    function refreshRacingLineStatic() {
+      const dsSeg = ds * RL_STEP;
+      for (let i = 0; i < RL_COUNT; i++) {
+        const k0 = i * RL_STEP;
+        const k1 = ((i + 1) % RL_COUNT) * RL_STEP;
+        const v0 = lutSpeedMps[k0];
+        const v1 = lutSpeedMps[k1];
+        const accel = (v1 * v1 - v0 * v0) / (2 * dsSeg);
+
+        let r = 0.12, g = 0.85, b = 0.38; // 綠：全油門
+        if (accel < -5.5) {
+          r = 0.98; g = 0.16; b = 0.16;   // 紅：重煞區
+        } else if (accel < -1.2) {
+          const t = Math.min(1, (-accel - 1.2) / 4.3);
+          r = 0.98; g = 0.84 - 0.68 * t; b = 0.10; // 黃→紅漸層
+        } else if (accel < 1.2 && v0 < 62) {
+          r = 0.98; g = 0.84; b = 0.10;   // 黃：彎心收油／控速
+        }
+        rlStaticColors[i * 3] = r;
+        rlStaticColors[i * 3 + 1] = g;
+        rlStaticColors[i * 3 + 2] = b;
+      }
+
+      if (racingLineColors) {
+        const arr = racingLineColors.array;
+        for (let i = 0; i <= RL_COUNT; i++) {
+          const si = (i % RL_COUNT) * 3;
+          const r = rlStaticColors[si], g = rlStaticColors[si + 1], b = rlStaticColors[si + 2];
+          const vIdx = i * 6;
+          arr[vIdx] = r; arr[vIdx + 1] = g; arr[vIdx + 2] = b;
+          arr[vIdx + 3] = r; arr[vIdx + 4] = g; arr[vIdx + 5] = b;
+        }
+        racingLineColors.needsUpdate = true;
+      }
+    }
+
+    buildRacingLine();
+    rlReady = true;
+    refreshRacingLineStatic();
+
+    const gravelTex = createGravelTexture();
+    const stripRunoffTex = createRunoffStripTexture();
+
+    function buildRunoffMesh(sideSign) {
+      const group = new THREE.Group();
+      const n = adaptiveIndices.length;
+      const wallArr = sideSign < 0 ? lutLeftWall : lutRightWall;
+      const surfArr = sideSign < 0 ? lutLeftSurf : lutRightSurf;
+
+      const buckets = [
+        { pos: [], uv: [], idx: [] }, // 0: grass
+        { pos: [], uv: [], idx: [] }, // 1: parallel red/yellow strip asphalt
+        { pos: [], uv: [], idx: [] }  // 2: crisp pebble gravel trap
+      ];
+      let accumDist = 0;
+
+      for (let i = 0; i < n - 1; i++) {
+        const i0 = adaptiveIndices[i], i1 = adaptiveIndices[i + 1];
+        const p0 = lutPos[i0], r0 = lutRight[i0];
+        const p1 = lutPos[i1], r1 = lutRight[i1];
+        const v0 = accumDist / 16;
+        accumDist += p0.distanceTo(p1);
+        const v1 = accumDist / 16;
+
+        const surf = surfArr[i0];
+        const bk = buckets[surf] || buckets[0];
+        const in0 = halfRoad * sideSign, out0 = wallArr[i0] * sideSign;
+        const in1 = halfRoad * sideSign, out1 = wallArr[i1] * sideSign;
+        const yOff = -0.05;
+        const b = bk.pos.length / 3;
+
+        if (sideSign < 0) {
+          // Left side: outer is left vertex (u=1), inner (track edge) is right vertex (u=0)
+          bk.pos.push(
+            p0.x + r0.x * out0, p0.y + yOff, p0.z + r0.z * out0,
+            p0.x + r0.x * in0,  p0.y + yOff, p0.z + r0.z * in0,
+            p1.x + r1.x * out1, p1.y + yOff, p1.z + r1.z * out1,
+            p1.x + r1.x * in1,  p1.y + yOff, p1.z + r1.z * in1
+          );
+          bk.uv.push(1, v0, 0, v0, 1, v1, 0, v1);
+        } else {
+          // Right side: inner (track edge) is left vertex (u=0), outer is right vertex (u=1)
+          bk.pos.push(
+            p0.x + r0.x * in0,  p0.y + yOff, p0.z + r0.z * in0,
+            p0.x + r0.x * out0, p0.y + yOff, p0.z + r0.z * out0,
+            p1.x + r1.x * in1,  p1.y + yOff, p1.z + r1.z * in1,
+            p1.x + r1.x * out1, p1.y + yOff, p1.z + r1.z * out1
+          );
+          bk.uv.push(0, v0, 1, v0, 0, v1, 1, v1);
+        }
+        bk.idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
+
+      const mats = [
+        new THREE.MeshLambertMaterial({ color: theme.runoffGrass }),
+        new THREE.MeshLambertMaterial({ map: stripRunoffTex }),
+        new THREE.MeshLambertMaterial({ map: gravelTex })
+      ];
+
+      buckets.forEach((bk, si) => {
+        if (bk.idx.length === 0) return;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(bk.pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.uv, 2));
+        g.setIndex(bk.idx);
+        g.computeVertexNormals();
+        group.add(new THREE.Mesh(g, mats[si]));
+      });
+      return group;
+    }
+    scene.add(buildRunoffMesh(-1), buildRunoffMesh(1));
+
+    const railTex = createGuardrailTexture();
+    const tecproTex = createTecProTexture();
+    const fenceTex = createCatchFenceTexture();
+
+    function buildAdaptiveGuardrail(sideSign) {
+      const group = new THREE.Group();
+      const wallArr = sideSign < 0 ? lutLeftWall : lutRightWall;
+      const surfArr = sideSign < 0 ? lutLeftSurf : lutRightSurf;
+      const n = adaptiveIndices.length;
+
+      const armcoPos = [], armcoUv = [], armcoIdx = [];
+      const tecPos = [], tecUv = [], tecIdx = [];
+      const fencePos = [], fenceUv = [], fenceIdx = [];
+      let accumDist = 0;
+
+      const pushQuad = (posArr, uvArr, idxArr, p0, r0, off0, u0, p1, r1, off1, u1, yBot, yTop) => {
+        const base = posArr.length / 3;
+        const x0 = p0.x + r0.x * off0, z0 = p0.z + r0.z * off0;
+        const x1 = p1.x + r1.x * off1, z1 = p1.z + r1.z * off1;
+        posArr.push(x0, p0.y + yBot, z0, x0, p0.y + yTop, z0, x1, p1.y + yBot, z1, x1, p1.y + yTop, z1);
+        uvArr.push(u0, 0, u0, 1, u1, 0, u1, 1);
+        idxArr.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+      };
+
+      for (let i = 0; i < n - 1; i++) {
+        const i0 = adaptiveIndices[i], i1 = adaptiveIndices[i + 1];
+        const p0 = lutPos[i0], r0 = lutRight[i0];
+        const p1 = lutPos[i1], r1 = lutRight[i1];
+        const segLen = p0.distanceTo(p1);
+        const u0 = accumDist, u1 = accumDist + segLen;
+        accumDist = u1;
+
+        // 維修道出入口與 P 房直道：打開對應側主護欄（直道由獨立 P 房圍牆銜接，1 號彎內側護欄保留）
+        const tMid = (i0 / lutSize);
+        if (pitCfg && sideSign === pitCfg.side) {
+          const openEntry = inWrappedRange(tMid, pitCfg.entryOpenStartT, pitCfg.entryOpenEndT);
+          const openExit = inWrappedRange(tMid, pitCfg.exitOpenStartT, pitCfg.exitOpenEndT);
+          if (openEntry || openExit) continue;
+        }
+
+        const off0 = wallArr[i0] * sideSign;
+        const off1 = wallArr[i1] * sideSign;
+        // 同步註冊實體牆線段（法向量指向賽道內側：-sideSign * right）
+        const wx0 = p0.x + r0.x * off0, wz0 = p0.z + r0.z * off0;
+        const wx1 = p1.x + r1.x * off1, wz1 = p1.z + r1.z * off1;
+        registerWallSegment(wx0, wz0, wx1, wz1, -r0.x * sideSign, -r0.z * sideSign, false);
+        const isTecPro = (surfArr[i0] >= 1) || (Math.abs(lutSignedKappa[i0]) > 0.0055 && Math.sign(lutSignedKappa[i0]) === -sideSign);
+
+        if (isTecPro) {
+          pushQuad(tecPos, tecUv, tecIdx, p0, r0, off0, u0 / 7, p1, r1, off1, u1 / 7, -0.5, 1.25);
+        } else {
+          pushQuad(armcoPos, armcoUv, armcoIdx, p0, r0, off0, u0 / 18, p1, r1, off1, u1 / 18, -0.5, 1.25);
+        }
+        // 上層 FIA 鐵絲防護網（Catch Fence）
+        pushQuad(fencePos, fenceUv, fenceIdx, p0, r0, off0, u0 / 8, p1, r1, off1, u1 / 8, 1.25, 3.65);
+      }
+
+      const makeMesh = (pos, uv, idx, mat) => {
+        if (idx.length === 0) return null;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        return new THREE.Mesh(g, mat);
+      };
+
+      const mArmco = makeMesh(armcoPos, armcoUv, armcoIdx, new THREE.MeshLambertMaterial({ map: railTex, side: THREE.DoubleSide }));
+      const mTec = makeMesh(tecPos, tecUv, tecIdx, new THREE.MeshLambertMaterial({ map: tecproTex, side: THREE.DoubleSide }));
+      const mFence = makeMesh(fencePos, fenceUv, fenceIdx, new THREE.MeshBasicMaterial({ map: fenceTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: false }));
+      if (mArmco) group.add(mArmco);
+      if (mTec) group.add(mTec);
+      if (mFence) group.add(mFence);
+      return group;
+    }
+    scene.add(buildAdaptiveGuardrail(-1), buildAdaptiveGuardrail(1));
+
+    const dummy = new THREE.Object3D();
+
+    function createPitRoadTexture(hideLeftLine = false) {
+      // 與主賽道一致的 #383d46 柏油質感與微顆粒；匯流段隱藏左側白線，避免斜插進主賽道
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#383d46';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const grad = ctx.createLinearGradient(0, 0, 512, 0);
+      grad.addColorStop(0.0, 'rgba(20,23,28,0.06)');
+      grad.addColorStop(0.28, 'rgba(18,21,26,0.18)');
+      grad.addColorStop(0.60, 'rgba(30,34,40,0.06)');
+      grad.addColorStop(1.0, 'rgba(20,23,28,0.10)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 850; i++) {
+        const x = Math.random() * 512;
+        const y = Math.random() * 512;
+        const alpha = 0.024 + Math.random() * 0.032;
+        ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(0,0,0,${alpha * 1.4})`;
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+      if (!hideLeftLine) ctx.fillRect(6, 0, 7, 512);
+      ctx.fillRect(499, 0, 7, 512);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = maxAniso;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createPitWallTexture() {
+      // FIA 白色混凝土 P 房圍牆（帶紅白頂條與底座陰影）
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(0, 0, 128, 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(128, 0, 128, 16);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(0, 108, 256, 20);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.fillRect(0, 0, 4, 128);
+      ctx.fillRect(126, 0, 4, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.anisotropy = maxAniso;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function buildPitLane() {
+      if (!pitLut || pitLut.size < 2) return;
+      const N = pitLut.size;
+      const ks = pitCfg && pitCfg.keyS ? pitCfg.keyS : { innerWallStart: 0.1, innerWallEnd: 0.87 };
+      const midPos = [], midUv = [], midIdx = [];
+      const tipPos = [], tipUv = [], tipIdx = [];
+      let accumDist = 0;
+
+      const pushSeg = (posArr, uvArr, idxArr, p0, r0, lw0, rw0, y0, v0, p1, r1, lw1, rw1, y1, v1) => {
+        const b = posArr.length / 3;
+        posArr.push(
+          p0.x - r0.x * lw0, y0, p0.z - r0.z * lw0,
+          p0.x + r0.x * rw0, y0, p0.z + r0.z * rw0,
+          p1.x - r1.x * lw1, y1, p1.z - r1.z * lw1,
+          p1.x + r1.x * rw1, y1, p1.z + r1.z * rw1
+        );
+        uvArr.push(0, v0, 1, v0, 0, v1, 1, v1);
+        idxArr.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      };
+
+      for (let i = 0; i < N - 1; i++) {
+        const p0 = pitLut.pos[i], r0 = pitLut.right[i];
+        const p1 = pitLut.pos[i + 1], r1 = pitLut.right[i + 1];
+        const v0 = accumDist / 16;
+        accumDist += p0.distanceTo(p1);
+        const v1 = accumDist / 16;
+
+        const s0 = i / (N - 1), s1 = (i + 1) / (N - 1);
+        const fade0 = Math.min(1, Math.min(s0, 1 - s0) / 0.08);
+        const fade1 = Math.min(1, Math.min(s1, 1 - s1) / 0.08);
+        const y0 = p0.y + 0.008 + 0.022 * fade0;
+        const y1 = p1.y + 0.008 + 0.022 * fade1;
+
+        const isTip = (s0 < ks.innerWallStart || s0 > ks.innerWallEnd);
+        if (isTip) {
+          pushSeg(tipPos, tipUv, tipIdx, p0, r0, pitLut.leftW[i], pitLut.rightW[i], y0, v0, p1, r1, pitLut.leftW[i + 1], pitLut.rightW[i + 1], y1, v1);
+        } else {
+          pushSeg(midPos, midUv, midIdx, p0, r0, pitLut.leftW[i], pitLut.rightW[i], y0, v0, p1, r1, pitLut.leftW[i + 1], pitLut.rightW[i + 1], y1, v1);
+        }
+      }
+
+      const addMesh = (pos, uv, idx, hideLeft) => {
+        if (idx.length === 0) return;
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({
+          map: createPitRoadTexture(hideLeft),
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        })));
+      };
+
+      addMesh(midPos, midUv, midIdx, false);
+      addMesh(tipPos, tipUv, tipIdx, true);
+    }
+    buildPitLane();
+
+    // 獨立維修道連續內外圍牆＋FIA 鐵絲防護網（視覺牆與物理牆共用同一組 pitLut 座標）
+    function buildPitWalls() {
+      if (!pitLut || !pitCfg || !pitCfg.keyS) return;
+      const N = pitLut.size;
+      const ks = pitCfg.keyS;
+      const wallTex = createPitWallTexture();
+
+      const buildStripWall = (sStart, sEnd, isRight, withFence) => {
+        const i0 = Math.max(0, Math.floor(sStart * (N - 1)));
+        const i1 = Math.min(N - 1, Math.ceil(sEnd * (N - 1)));
+        const wPos = [], wUv = [], wIdx = [];
+        const fPos = [], fUv = [], fIdx = [];
+        let dist = 0;
+
+        let prevWx = 0, prevWz = 0;
+        for (let i = i0; i <= i1; i++) {
+          const p = pitLut.pos[i], r = pitLut.right[i];
+          if (i > i0) dist += p.distanceTo(pitLut.pos[i - 1]);
+          const off = isRight ? (pitLut.rightW[i] + 0.35) : -(pitLut.leftW[i] + 0.35);
+          const wx = p.x + r.x * off, wz = p.z + r.z * off;
+          if (i > i0) {
+            // 外牆法向朝左(-r)進入維修道；內側分隔牆為雙面實體牆（主賽道與維修道兩側皆可碰撞）
+            registerWallSegment(prevWx, prevWz, wx, wz, isRight ? -r.x : r.x, isRight ? -r.z : r.z, !isRight);
+          }
+          prevWx = wx; prevWz = wz;
+          wPos.push(wx, p.y - 0.3, wz, wx, p.y + 1.20, wz);
+          wUv.push(dist / 8, 0, dist / 8, 1);
+          if (withFence) {
+            fPos.push(wx, p.y + 1.20, wz, wx, p.y + 3.40, wz);
+            fUv.push(dist / 8, 0, dist / 8, 1);
+          }
+          if (i < i1) {
+            const b = (i - i0) * 2;
+            wIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            if (withFence) fIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          }
+        }
+        const gW = new THREE.BufferGeometry();
+        gW.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+        gW.setAttribute('uv', new THREE.Float32BufferAttribute(wUv, 2));
+        gW.setIndex(wIdx);
+        gW.computeVertexNormals();
+        scene.add(new THREE.Mesh(gW, new THREE.MeshLambertMaterial({ map: wallTex, side: THREE.DoubleSide })));
+
+        if (withFence && fIdx.length > 0) {
+          const gF = new THREE.BufferGeometry();
+          gF.setAttribute('position', new THREE.Float32BufferAttribute(fPos, 3));
+          gF.setAttribute('uv', new THREE.Float32BufferAttribute(fUv, 2));
+          gF.setIndex(fIdx);
+          gF.computeVertexNormals();
+          scene.add(new THREE.Mesh(gF, new THREE.MeshBasicMaterial({
+            map: fenceTex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: false
+          })));
+        }
+      };
+
+      buildStripWall(ks.innerWallStart, ks.innerWallEnd, false, true);
+      buildStripWall(ks.outerWallStart || 0.067, ks.bldgStart, true, true);
+      buildStripWall(ks.bldgEnd, ks.outerWallEnd || 0.918, true, true);
+    }
+    buildPitWalls();
+
+    // 維修道限速線（入口／出口白線＋80 限速牌）、快車道紅線與 P 房黃色 PIT BOX（全部對齊 pitLut）
+    function buildPitMarkings() {
+      if (!pitCfg || !pitLut || !pitCfg.keyS) return;
+      const ks = pitCfg.keyS;
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const makeLimitSign = (label) => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 14; ctx.stroke();
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 54px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 64, 68);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+      };
+
+      const signMat = makeLimitSign(String(pitCfg.speedLimitKmh));
+      const postMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+
+      [ks.limitStart, ks.limitEnd].forEach((sLine) => {
+        const p = new THREE.Vector3(), tan = new THREE.Vector3(), r = new THREE.Vector3();
+        const { leftW, rightW } = pitLut.samplePit(sLine, p, tan, r);
+        const hl = 0.45, yLift = 0.048;
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute([
+          p.x - r.x * leftW - tan.x * hl, p.y + yLift, p.z - r.z * leftW - tan.z * hl,
+          p.x + r.x * rightW - tan.x * hl, p.y + yLift, p.z + r.z * rightW - tan.z * hl,
+          p.x - r.x * leftW + tan.x * hl, p.y + yLift, p.z - r.z * leftW + tan.z * hl,
+          p.x + r.x * rightW + tan.x * hl, p.y + yLift, p.z + r.z * rightW + tan.z * hl
+        ], 3));
+        geo.setIndex([0, 1, 2, 1, 3, 2]);
+        scene.add(new THREE.Mesh(geo, lineMat));
+
+        const signGrp = new THREE.Group();
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.2, 0.12), postMat); post.position.set(0, 1.1, 0);
+        const disc = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), signMat); disc.position.set(0, 2.25, 0);
+        signGrp.add(post, disc);
+        const sOff = rightW + 0.9;
+        signGrp.position.set(p.x + r.x * sOff, p.y, p.z + r.z * sOff);
+        signGrp.rotation.y = Math.atan2(tan.x, tan.z);
+        scene.add(signGrp);
+      });
+
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.18)'; ctx.fillRect(0, 0, 256, 512);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 16; ctx.strokeRect(8, 8, 240, 496);
+      ctx.fillStyle = '#facc15'; ctx.font = '900 44px -apple-system, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('PIT', 128, 210); ctx.fillText('BOX', 128, 280);
+      const boxTex = new THREE.CanvasTexture(c);
+      boxTex.colorSpace = THREE.SRGBColorSpace;
+      const bp = new THREE.Vector3(), btan = new THREE.Vector3(), br = new THREE.Vector3();
+      pitLut.samplePit(ks.boxCenter, bp, btan, br);
+      const boxLat = 2.8;
+      const cx = bp.x + br.x * boxLat, cz = bp.z + br.z * boxLat;
+      const hw = 2.0, hl = 4.2, yLift = 0.052;
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+        cx - br.x * hw - btan.x * hl, bp.y + yLift, cz - br.z * hw - btan.z * hl,
+        cx + br.x * hw - btan.x * hl, bp.y + yLift, cz + br.z * hw - btan.z * hl,
+        cx - br.x * hw + btan.x * hl, bp.y + yLift, cz - br.z * hw + btan.z * hl,
+        cx + br.x * hw + btan.x * hl, bp.y + yLift, cz + br.z * hw + btan.z * hl
+      ], 3));
+      bGeo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 1, 1], 2));
+      bGeo.setIndex([0, 1, 2, 1, 3, 2]);
+      scene.add(new THREE.Mesh(bGeo, new THREE.MeshBasicMaterial({
+        map: boxTex, transparent: true, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3
+      })));
+
+      const N = pitLut.size;
+      const iStart = Math.floor(ks.limitStart * (N - 1));
+      const iEnd = Math.ceil((ks.bldgEnd + 0.04) * (N - 1));
+      const divPos = [], divIdx = [];
+      const hwDiv = 0.36;
+      for (let i = iStart; i <= iEnd; i++) {
+        const pt = pitLut.pos[i], rv = pitLut.right[i];
+        const dcx = pt.x - rv.x * 0.4, dcz = pt.z - rv.z * 0.4, dcy = pt.y + 0.048;
+        divPos.push(dcx - rv.x * hwDiv, dcy, dcz - rv.z * hwDiv, dcx + rv.x * hwDiv, dcy, dcz + rv.z * hwDiv);
+        if (i < iEnd) {
+          const b = (i - iStart) * 2;
+          divIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const dGeo = new THREE.BufferGeometry();
+      dGeo.setAttribute('position', new THREE.Float32BufferAttribute(divPos, 3));
+      dGeo.setIndex(divIdx);
+      scene.add(new THREE.Mesh(dGeo, new THREE.MeshBasicMaterial({
+        color: 0xef4444, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      })));
+    }
+    buildPitMarkings();
+
+    // P 房建築（完全對齊 pitLut 直道外側，不重複畫圍牆、絕不穿模）
+    function buildPitComplex() {
+      const pb = config.pitBuilding;
+      if (!pb || !pitLut) return;
+      const p = new THREE.Vector3(), tan = new THREE.Vector3(), r = new THREE.Vector3();
+      const { rightW } = pitLut.samplePit(pb.sCenter || 0.455, p, tan, r);
+      const yaw = Math.atan2(tan.x, tan.z);
+      const s = -1;
+
+      const bldgW = 14;
+      const frontDist = rightW + (pb.gapFromEdge || 0.7);
+      const centerDist = frontDist + bldgW * 0.5;
+
+      const pitGroup = new THREE.Group();
+      const bldg = new THREE.Mesh(new THREE.BoxGeometry(bldgW, 10.5, pb.length), new THREE.MeshLambertMaterial({ color: 0x64748b }));
+      bldg.position.set(s * centerDist, 5.25, 0);
+      const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(bldgW + 0.8, 1.1, pb.length + 1), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+      roofTrim.position.set(s * centerDist, 10.8, 0);
+      const glassBand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.2, pb.length - 6), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+      glassBand.position.set(s * (frontDist - 0.1), 7.2, 0);
+      pitGroup.add(bldg, roofTrim, glassBand);
+
+      const doorMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      for (let i = -5; i <= 5; i++) {
+        const door = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.8, 10.2), doorMat);
+        door.position.set(s * (frontDist - 0.12), 1.9, i * 15.0);
+        pitGroup.add(door);
+      }
+      pitGroup.position.set(p.x, p.y, p.z);
+      pitGroup.rotation.y = yaw;
+      scene.add(pitGroup);
+
+      // 同步註冊 P 房正面實體牆（分段註冊以配合空間網格查詢）
+      const halfL = pb.length * 0.5;
+      const segCount = 12;
+      for (let k = 0; k < segCount; k++) {
+        const zA = -halfL + (k / segCount) * pb.length;
+        const zB = -halfL + ((k + 1) / segCount) * pb.length;
+        const ax = p.x + r.x * frontDist + tan.x * zA;
+        const az = p.z + r.z * frontDist + tan.z * zA;
+        const bx = p.x + r.x * frontDist + tan.x * zB;
+        const bz = p.z + r.z * frontDist + tan.z * zB;
+        registerWallSegment(ax, az, bx, bz, -r.x, -r.z, false);
+      }
+    }
+    buildPitComplex();
+
+    function addGrandstand(gs) {
+      const idx = Math.floor(gs.t * lutSize) % lutSize;
+      const p = lutPos[idx], tan = lutTan[idx], r = lutRight[idx];
+      const wallD = gs.side < 0 ? lutLeftWall[idx] : lutRightWall[idx];
+      const yaw = Math.atan2(tan.x, tan.z);
+      const s = -gs.side;
+
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(11, 4.5, gs.length), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+      base.position.set(0, 2.25, 0);
+      const tier1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
+      tier1.position.set(s * 0.9, 5.8, 0);
+      const tier2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, gs.length - 2), new THREE.MeshLambertMaterial({ color: 0x991b1b }));
+      tier2.position.set(s * 2.3, 8.4, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.6, gs.length + 2), new THREE.MeshLambertMaterial({ color: 0xf1f5f9 }));
+      roof.position.set(-s * 0.5, 12.6, 0);
+      g.add(base, tier1, tier2, roof);
+
+      const dist = wallD + (gs.extra || 10);
+      g.position.set(p.x + r.x * gs.side * dist, p.y - 0.6, p.z + r.z * gs.side * dist);
+      g.rotation.y = yaw;
+      scene.add(g);
+    }
+    (config.grandstands || []).forEach(addGrandstand);
+
+    if (terrain.hasTrees) {
+      const treeData = [];
+      let seed = 42;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+      for (let k = 0; k < lutSize; k += 7) {
+        const t = k / lutSize;
+        const p = lutPos[k], r = lutRight[k];
+        for (const side of [-1, 1]) {
+          const blocked = (config.noTreeZones || []).some(z => z.side === side && t >= z.tMin && t <= z.tMax);
+          if (blocked) continue;
+          const wallD = side < 0 ? lutLeftWall[k] : lutRightWall[k];
+          const distOut = wallD + 12 + rand() * 58;
+          const tx = p.x + r.x * side * distOut;
+          const tz = p.z + r.z * side * distOut;
+          const { y: groundY, dist, clear } = evalTerrainHeight(tx, tz);
+          if (dist > clear - 5) treeData.push({ x: tx, y: groundY, z: tz, sc: 0.85 + rand() * 1.15 });
+        }
+      }
+
+      const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.55, 4.2, 5), new THREE.MeshLambertMaterial({ color: 0x5c4033 }), treeData.length);
+      const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(3.0, 10.8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), treeData.length);
+      const treePalette = theme.treePalette.map(c => new THREE.Color(c));
+
+      treeData.forEach((t, i) => {
+        dummy.position.set(t.x, t.y + 2.0 * t.sc, t.z);
+        dummy.rotation.set(0, rand() * Math.PI, 0);
+        dummy.scale.set(t.sc, t.sc, t.sc);
+        dummy.updateMatrix();
+        trunks.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(t.x, t.y + 8.0 * t.sc, t.z);
+        dummy.updateMatrix();
+        crowns.setMatrixAt(i, dummy.matrix);
+        crowns.setColorAt(i, treePalette[i % treePalette.length]);
+      });
+      scene.add(trunks, crowns);
+    }
+
+    // =========================================================================
+    // 5. 2026 F1 精緻賽車模型（Halo＋四輪轉動/轉向＋動態胎色環＋可動 Straight Mode 尾翼）
+    // =========================================================================
+    const carRoot = new THREE.Group();
+    const carVisual = new THREE.Group(); // 用於微幅側傾／煞車點頭動態視覺
+    carRoot.add(carVisual);
+
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xd90429, metalness: 0.32, roughness: 0.30 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.2, roughness: 0.35 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.25, roughness: 0.65 });
+    const tireRubberMat = new THREE.MeshStandardMaterial({ color: 0x1c1e24, metalness: 0.05, roughness: 0.88 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
+    const tireRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }); // 動態對應 C1~C5/Inter/Wet
+    const helmetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.22 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.85, roughness: 0.12 });
+    const brakeLightMat = new THREE.MeshBasicMaterial({ color: 0x440000 });
+
+    // 碳纖維底板（Floor & Diffuser）
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.08, 4.35), carbonMat);
+    floorMesh.position.set(0, 0.14, -0.05);
+    carVisual.add(floorMesh);
+
+    // 主單體殼座艙＋漸縮鼻錐
+    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 3.2), redMat);
+    monocoque.position.set(0, 0.44, 0.35);
+    const noseCone = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 1.55), redMat);
+    noseCone.position.set(0, 0.33, 2.52);
+    noseCone.rotation.x = 0.09;
+    const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 1.3), accentMat);
+    noseStripe.position.set(0, 0.47, 2.35);
+    noseStripe.rotation.x = 0.09;
+    carVisual.add(monocoque, noseCone, noseStripe);
+
+    // 左右側箱（Sidepods）與散熱進氣口
+    [-1, 1].forEach((side) => {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 2.35), redMat);
+      pod.position.set(side * 0.56, 0.41, -0.45);
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.12), carbonMat);
+      intake.position.set(side * 0.56, 0.45, 0.72);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 1.8), accentMat);
+      stripe.position.set(side * 0.80, 0.48, -0.45);
+      carVisual.add(pod, intake, stripe);
+    });
+
+    // 引擎蓋、進氣頂箱（Airbox）與鯊魚鰭（Shark Fin）
+    const engineCover = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 1.95), redMat);
+    engineCover.position.set(0, 0.68, -1.05);
+    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.85), redMat);
+    airbox.position.set(0, 0.96, -0.45);
+    const airIntake = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.10), carbonMat);
+    airIntake.position.set(0, 0.98, -0.02);
+    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 1.25), redMat);
+    sharkFin.position.set(0, 0.96, -1.45);
+    // T-Cam 攝影機支架
+    const tCamStem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.12), carbonMat);
+    tCamStem.position.set(0, 1.18, -0.42);
+    const tCamBar = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.10), accentMat);
+    tCamBar.position.set(0, 1.26, -0.42);
+    carVisual.add(engineCover, airbox, airIntake, sharkFin, tCamStem, tCamBar);
+
+    // 駕駛艙＋車手安全帽＋立體 Halo 保護框
+    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.25, 1.05), carbonMat);
+    cockpitTub.position.set(0, 0.64, 0.08);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), helmetMat);
+    helmet.position.set(0, 0.78, -0.10);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.14), visorMat);
+    visor.position.set(0, 0.80, 0.02);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.036, 8, 20, Math.PI), carbonMat);
+    haloRing.rotation.x = Math.PI / 2;
+    haloRing.rotation.z = Math.PI;
+    haloRing.position.set(0, 0.86, 0.16);
+    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.30, 8), carbonMat);
+    haloPillar.position.set(0, 0.75, 0.50);
+    haloPillar.rotation.x = 0.25;
+    carVisual.add(cockpitTub, helmet, visor, haloRing, haloPillar);
+
+    // 多片式前翼＋端板
+    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.07, 0.52), carbonMat);
+    fwMain.position.set(0, 0.15, 3.05);
+    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.05, 0.24), redMat);
+    fwFlap.position.set(0, 0.21, 2.86);
+    fwFlap.rotation.x = 0.22;
+    [-0.97, 0.97].forEach((x) => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.56), redMat);
+      ep.position.set(x, 0.24, 3.04);
+      carVisual.add(ep);
+    });
+    carVisual.add(fwMain, fwFlap);
+
+    // 尾翼（主翼＋可動 Straight Mode / DRS 襟翼＋端板＋尾燈）
+    const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 0.36), carbonMat);
+    rwMain.position.set(0, 0.92, -2.28);
+    const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.24), redMat);
+    rwFlap.position.set(0, 1.04, -2.34);
+    rwFlap.rotation.x = -0.38; // Corner mode 預設高下壓力傾角
+    const rwPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.45, 0.24), carbonMat);
+    rwPillar.position.set(0, 0.72, -2.24);
+    [-0.75, 0.75].forEach((x) => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.56), carbonMat);
+      ep.position.set(x, 0.88, -2.28);
+      carVisual.add(ep);
+    });
+    const rearLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.10), brakeLightMat);
+    rearLight.position.set(0, 0.46, -2.48);
+    carVisual.add(rwMain, rwFlap, rwPillar, rearLight);
+
+    // 4 顆真實 3D 輪胎（帶懸吊連桿、輪框、Pirelli 配方色環、可滾動與前輪轉向）
+    const wheelMeshes = [];
+    const frontWheelPivots = [];
+    function makeWheel(isFront, side) {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 0.84, 0.36, isFront ? 1.75 : -1.65);
+
+      const spinGrp = new THREE.Group();
+      const wRadius = 0.36;
+      const wWidth = isFront ? 0.34 : 0.42;
+      const tireGeo = new THREE.CylinderGeometry(wRadius, wRadius, wWidth, 20);
+      tireGeo.rotateZ(Math.PI / 2);
+      const tire = new THREE.Mesh(tireGeo, tireRubberMat);
+
+      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, wWidth + 0.02, 12);
+      rimGeo.rotateZ(Math.PI / 2);
+      const rim = new THREE.Mesh(rimGeo, rimMat);
+
+      const ringGeo = new THREE.TorusGeometry(0.275, 0.018, 6, 20);
+      ringGeo.rotateY(Math.PI / 2);
+      const ringOut = new THREE.Mesh(ringGeo, tireRingMat);
+      ringOut.position.x = side * (wWidth * 0.5 + 0.004);
+
+      spinGrp.add(tire, rim, ringOut);
+      pivot.add(spinGrp);
+      carVisual.add(pivot);
+      wheelMeshes.push(spinGrp);
+      if (isFront) frontWheelPivots.push(pivot);
+
+      // 碳纖維上下懸吊連桿
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.10), carbonMat);
+      strut.position.set(side * 0.48, 0.36, isFront ? 1.75 : -1.65);
+      carVisual.add(strut);
+    }
+    makeWheel(true, -1); makeWheel(true, 1);
+    makeWheel(false, -1); makeWheel(false, 1);
+
+    function syncTireCompoundColor() {
+      const mu = setup.mu;
+      let hex = 0xef4444; // C5 / C4 Soft Red
+      if (mu <= 1.25) hex = 0x38bdf8;       // Wet Blue
+      else if (mu <= 1.55) hex = 0x22c55e;  // Inter Green
+      else if (mu <= 1.89) hex = 0xf8fafc;  // C1 / C2 Hard White
+      else if (mu <= 1.93) hex = 0xfacc15;  // C3 Medium Yellow
+      tireRingMat.color.setHex(hex);
+    }
+    syncTireCompoundColor();
+    scene.add(carRoot);
+
+    // =========================================================================
+    // 5.5 即時 Web Audio 引擎／輪胎滑移／路緣石音效合成器（零外部音檔）
+    // =========================================================================
+    const audioSys = {
+      ctx: null, enabled: false, ready: false,
+      engOsc1: null, engOsc2: null, engOsc3: null,
+      engG1: null, engG2: null, engG3: null,
+      engGain: null, engFilter: null,
+      mgukOsc: null, mgukGain: null,
+      tireGain: null, tireFilter: null,
+      rumbleOsc: null, rumbleGain: null
+    };
+
+    function initAudioContext() {
+      if (audioSys.ready) {
+        if (audioSys.ctx && audioSys.ctx.state === 'suspended') audioSys.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try {
+        const ctx = new AC();
+        audioSys.ctx = ctx;
+
+        // F1 三振盪器點火諧波合成（支援真實 2026 V6 / V8 / V10 點火頻率）
+        const engOsc1 = ctx.createOscillator(); engOsc1.type = 'sawtooth'; // 主點火基頻
+        const engOsc2 = ctx.createOscillator(); engOsc2.type = 'triangle'; // 副諧波（低音厚度或八度共振）
+        const engOsc3 = ctx.createOscillator(); engOsc3.type = 'sawtooth'; // 排氣管高頻泛音
+        const engG1 = ctx.createGain(); engG1.gain.value = 0.55;
+        const engG2 = ctx.createGain(); engG2.gain.value = 0.30;
+        const engG3 = ctx.createGain(); engG3.gain.value = 0.22;
+        const engFilter = ctx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 1800; engFilter.Q.value = 1.6;
+        const engGain = ctx.createGain(); engGain.gain.value = 0;
+
+        engOsc1.connect(engG1); engOsc2.connect(engG2); engOsc3.connect(engG3);
+        engG1.connect(engFilter); engG2.connect(engFilter); engG3.connect(engFilter);
+        engFilter.connect(engGain); engGain.connect(ctx.destination);
+        engOsc1.start(); engOsc2.start(); engOsc3.start();
+
+        // 2026 MGU-K 350kW 高頻電機嘯叫聲
+        const mgukOsc = ctx.createOscillator(); mgukOsc.type = 'sine';
+        const mgukGain = ctx.createGain(); mgukGain.gain.value = 0;
+        mgukOsc.connect(mgukGain); mgukGain.connect(ctx.destination);
+        mgukOsc.start();
+
+        // 輪胎滑移尖叫（白噪音＋高 Q 帶通濾波，讓你靠耳朵聽出推頭／甩尾極限！）
+        const bufLen = ctx.sampleRate * 2;
+        const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+        const noiseSrc = ctx.createBufferSource();
+        noiseSrc.buffer = noiseBuf; noiseSrc.loop = true;
+        const tireFilter = ctx.createBiquadFilter();
+        tireFilter.type = 'bandpass'; tireFilter.frequency.value = 1150; tireFilter.Q.value = 4.2;
+        const tireGain = ctx.createGain(); tireGain.gain.value = 0;
+        noiseSrc.connect(tireFilter); tireFilter.connect(tireGain); tireGain.connect(ctx.destination);
+        noiseSrc.start();
+
+        // 路緣石與砂池低頻震動聲
+        const rumbleOsc = ctx.createOscillator(); rumbleOsc.type = 'square'; rumbleOsc.frequency.value = 38;
+        const rumbleFilter = ctx.createBiquadFilter(); rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.value = 120;
+        const rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0;
+        rumbleOsc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(ctx.destination);
+        rumbleOsc.start();
+
+        Object.assign(audioSys, {
+          engOsc1, engOsc2, engOsc3, engG1, engG2, engG3, engGain, engFilter,
+          mgukOsc, mgukGain, tireGain, tireFilter, rumbleOsc, rumbleGain, ready: true
+        });
+      } catch (_) {}
+    }
+
+    function playCrashThud(intensity) {
+      if (!audioSys.enabled || !audioSys.ready || !audioSys.ctx) return;
+      try {
+        const ctx = audioSys.ctx;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.18);
+        gain.gain.setValueAtTime(Math.min(0.28, intensity * 0.22), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.23);
+      } catch (_) {}
+    }
+
+    function updateAudioFeedback(rpm, thr, slipRatio, spdAbs, surf) {
+      if (!audioSys.ready || !audioSys.ctx) return;
+      const now = audioSys.ctx.currentTime;
+      if (!audioSys.enabled || paused || (mode !== 'drive' && mode !== 'car')) {
+        audioSys.engGain.gain.setTargetAtTime(0, now, 0.05);
+        audioSys.mgukGain.gain.setTargetAtTime(0, now, 0.05);
+        audioSys.tireGain.gain.setTargetAtTime(0, now, 0.05);
+        audioSys.rumbleGain.gain.setTargetAtTime(0, now, 0.05);
+        return;
+      }
+
+      // 依四行程點火頻率公式 f = (RPM / 60) * (汽缸數 / 2) 即時合成
+      const snd = setup.engineSound || 'v6';
+      const rpmNorm = Math.max(0, Math.min(1, (rpm - 4000) / 9000));
+      let f1, f2, f3, cutFreq, mgukVol = 0, mgukFreq = 1600;
+
+      if (snd === 'v10') {
+        // 傳奇 V10（虛擬對映至 19,000 RPM，每轉 5 次點火 -> 峰值 ~1,580 Hz）
+        const v10Rpm = 5200 + rpmNorm * 13800;
+        f1 = (v10Rpm / 60) * 5 * 0.5;   // 790 Hz 基音主體
+        f2 = f1 * 2.0;                  // 1,580 Hz 高亢尖叫
+        f3 = f1 * 1.5;                  // 泛音撕裂感
+        cutFreq = 1600 + rpmNorm * 3400 + thr * 900;
+        audioSys.engG1.gain.setTargetAtTime(0.45, now, 0.04);
+        audioSys.engG2.gain.setTargetAtTime(0.36, now, 0.04);
+        audioSys.engG3.gain.setTargetAtTime(0.28, now, 0.04);
+      } else if (snd === 'v8') {
+        // 經典 V8（虛擬對映至 18,000 RPM，每轉 4 次點火 -> 峰值 ~1,200 Hz）
+        const v8Rpm = 4800 + rpmNorm * 13200;
+        f1 = (v8Rpm / 60) * 4 * 0.5;    // 600 Hz
+        f2 = f1 * 2.0;                  // 1,200 Hz
+        f3 = f1 * 1.5;
+        cutFreq = 1300 + rpmNorm * 2800 + thr * 750;
+        audioSys.engG1.gain.setTargetAtTime(0.52, now, 0.04);
+        audioSys.engG2.gain.setTargetAtTime(0.32, now, 0.04);
+        audioSys.engG3.gain.setTargetAtTime(0.24, now, 0.04);
+      } else {
+        // 2026 V6 渦輪油電（真實 12,000~13,000 RPM，每轉 3 次點火 -> 600~650 Hz）
+        f1 = (rpm / 60) * 3;            // 真實點火基頻 (210 ~ 650 Hz)
+        f2 = f1 * 0.5;                  // V6 低沉排氣厚度 (105 ~ 325 Hz)
+        f3 = f1 * 1.5;                  // 渦輪增壓泛音
+        cutFreq = 950 + rpmNorm * 2100 + thr * 700;
+        audioSys.engG1.gain.setTargetAtTime(0.55, now, 0.04);
+        audioSys.engG2.gain.setTargetAtTime(0.34, now, 0.04);
+        audioSys.engG3.gain.setTargetAtTime(0.20, now, 0.04);
+        // MGU-K 350kW 電機高頻嘯叫（加速放電或重煞回充時浮現）
+        const ersActive = (spdAbs > 14 && (thr > 0.25 || brakePedal > 0.25)) ? 1 : 0.25;
+        mgukFreq = 1350 + Math.min(2600, spdAbs * 26) + rpmNorm * 450;
+        mgukVol = 0.014 * ersActive * Math.min(1, spdAbs / 35);
+      }
+
+      audioSys.engOsc1.frequency.setTargetAtTime(f1, now, 0.02);
+      audioSys.engOsc2.frequency.setTargetAtTime(f2, now, 0.02);
+      audioSys.engOsc3.frequency.setTargetAtTime(f3, now, 0.02);
+      audioSys.engFilter.frequency.setTargetAtTime(cutFreq, now, 0.025);
+      const shiftDip = shiftTimer > 0 ? 0.55 : 1.0;
+      const vol = (0.040 + thr * 0.036 + rpmNorm * 0.022) * shiftDip;
+      audioSys.engGain.gain.setTargetAtTime(vol, now, 0.03);
+
+      audioSys.mgukOsc.frequency.setTargetAtTime(mgukFreq, now, 0.03);
+      audioSys.mgukGain.gain.setTargetAtTime(mgukVol, now, 0.04);
+
+      // 輪胎滑移尖叫（超過 62% 抓地力負載就開始微微發聲，讓你提早聽出極限！）
+      const squealAmt = spdAbs > 6 ? Math.max(0, (slipRatio - 0.62) / 0.45) : 0;
+      audioSys.tireFilter.frequency.setTargetAtTime(980 + squealAmt * 520, now, 0.04);
+      audioSys.tireGain.gain.setTargetAtTime(Math.min(0.11, squealAmt * 0.095), now, 0.04);
+
+      // 路緣石／砂池低頻聲
+      let rVol = 0, rFreq = 35;
+      if (surf === 'KERB' && spdAbs > 4) { rVol = 0.075; rFreq = 24 + Math.min(40, spdAbs * 0.65); }
+      else if (surf === 'GRAVEL' && spdAbs > 2) { rVol = 0.09; rFreq = 18 + Math.random() * 14; }
+      audioSys.rumbleOsc.frequency.setTargetAtTime(rFreq, now, 0.03);
+      audioSys.rumbleGain.gain.setTargetAtTime(rVol, now, 0.04);
+    }
+
+    // =========================================================================
+    // 6. Phase 2 自由世界座標、8 速自動變速箱、ERS 電池與介面綁定
+    // =========================================================================
+    let mode = 'drive', camView = 'tcam', paused = false;
+    let walkT = 0, carT = 0, prevAutoSpeed = lutSpeedMps[0];
+    const keys = {};
+
+    // 自由世界座標狀態
+    let carX = lutPos[0].x, carY = lutPos[0].y, carZ = lutPos[0].z;
+    let carYaw = Math.atan2(lutTan[0].x, lutTan[0].z);
+    let carVx = 0, carVz = 0, turnRate = 0, vLong = 0, vLat = 0, lastLongAccel = 0;
+    let nearestIdx = 0, drvT = 0, latOffset = 0;
+    let steerInput = 0, brakePedal = 0, throttlePedal = 0;
+    let crashFlash = 0, crashMsgTimer = 0, curLatG = 0, curSlipDeg = 0, surfaceState = 'TRACK';
+    let manualAeroRequested = false, curAeroState = 'OFF';
+    let brakeCueActive = false, autoBrakeAmt = 0;
+    let inPitLane = false, inPitCorridor = false, pitLimiterOn = false;
+    let pitS = 0, pitLat = 0, pitNearestIdx = 0;
+
+    function projectToPitLane(x, z) {
+      if (!pitLut || pitLut.size < 2) return { s: 0, lat: 999, dist: 999, idx: 0, leftW: 6, rightW: 6, y: 0 };
+      const N = pitLut.size;
+      let bestI = 0, bestD2 = Infinity;
+      for (let i = 0; i < N; i++) {
+        const p = pitLut.pos[i];
+        const dx = x - p.x, dz = z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bestD2) { bestD2 = d2; bestI = i; }
+      }
+      const p = pitLut.pos[bestI], t = pitLut.tan[bestI], r = pitLut.right[bestI];
+      const dx = x - p.x, dz = z - p.z;
+      const along = dx * t.x + dz * t.z;
+      const segLen = pitLut.length / (N - 1);
+      const sExact = Math.max(0, Math.min(1, (bestI + along / segLen) / (N - 1)));
+      const lat = dx * r.x + dz * r.z;
+      return {
+        s: sExact, lat, dist: Math.sqrt(bestD2), idx: bestI,
+        leftW: pitLut.leftW[bestI], rightW: pitLut.rightW[bestI], y: p.y
+      };
+    }
+    let pitMenuOpen = false, pitServiceTimer = 0, pitTotalRoll = 2.3, pitPendingMu = null, pitCooldown = 0, pitStatusText = '';
+
+    // 8 速自動變速箱狀態
+    let curGear = 1;       // 1~8（0=N, -1=R）
+    let engineRpm = RPM_IDLE;
+    let shiftTimer = 0;    // 換檔瞬間微頓挫計時器
+    let curTotalPowerW = 0;
+
+    // 2026 ERS 4 MJ 電池狀態
+    let ersEnergyJ = ERS_CAPACITY_J;
+    let ersHarvestedLapJ = 0;
+    let ersClipping = false;
+
+    // 單圈與 S1 / S2 / S3 計時狀態
+    let lapTime = 0, lastLap = Infinity, bestLap = Infinity, lapStarted = false;
+    let curLapSectors = [null, null, null];
+    let prevLapSectors = [null, null, null];
+    let sectorDisplay = [
+      { text: '--', state: 'none' },
+      { text: '--', state: 'none' },
+      { text: '--', state: 'none' }
+    ];
+
+    function formatTime(sec) {
+      if (!isFinite(sec)) return '--:--.--';
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60), ms = Math.floor((sec % 1) * 100);
+      return `${m}:${String(s).padStart(2, '0')}.${String(ms).padStart(2, '0')}`;
+    }
+
+    function makeSectorCell(secTime, prevSecTime) {
+      if (prevSecTime !== null && isFinite(prevSecTime)) {
+        const diff = secTime - prevSecTime;
+        const sign = diff >= 0 ? '+' : '';
+        return { text: `${sign}${diff.toFixed(2)}s`, state: diff <= 0 ? 'fast' : 'slow' };
+      }
+      return { text: `${secTime.toFixed(1)}s`, state: 'none' };
+    }
+
+    const vSecEls = [
+      document.getElementById('v-s1'),
+      document.getElementById('v-s2'),
+      document.getElementById('v-s3')
+    ];
+
+    function renderSectorHud() {
+      for (let i = 0; i < 3; i++) {
+        vSecEls[i].textContent = sectorDisplay[i].text;
+        vSecEls[i].className = 'sec-' + sectorDisplay[i].state;
+      }
+    }
+
+    function projectToTrack(x, z, hintIdx) {
+      const searchWin = 55;
+      let bestK = hintIdx, bestD2 = Infinity;
+      for (let d = -searchWin; d <= searchWin; d++) {
+        const k = (hintIdx + d + lutSize) % lutSize;
+        const p = lutPos[k];
+        const dx = x - p.x, dz = z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < bestD2) { bestD2 = d2; bestK = k; }
+      }
+      if (bestD2 > 1600) {
+        for (let k = 0; k < lutSize; k += 8) {
+          const p = lutPos[k];
+          const dx = x - p.x, dz = z - p.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; bestK = k; }
+        }
+        const center = bestK;
+        for (let d = -10; d <= 10; d++) {
+          const k = (center + d + lutSize) % lutSize;
+          const p = lutPos[k];
+          const dx = x - p.x, dz = z - p.z;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < bestD2) { bestD2 = d2; bestK = k; }
+        }
+      }
+      const p = lutPos[bestK], tan = lutTan[bestK];
+      const dx = x - p.x, dz = z - p.z;
+      const along = dx * tan.x + dz * tan.z;
+      const tExact = (((bestK + along / ds) / lutSize) % 1 + 1) % 1;
+      return { idx: bestK, t: tExact };
+    }
+
+    let lastTelemSent = 0, lastSentAero = '', lastSentKey = '';
+    function pushTelemetry(force = false) {
+      if (!location.protocol.startsWith('http')) return;
+      const now = performance.now();
+      const key = `${formatTime(lastLap)}|${sectorDisplay.map(s => s.text).join(',')}|${curAeroState}|${pitMenuOpen}|${pitStatusText}|${setup.mu.toFixed(2)}`;
+      if (!force && key === lastSentKey && now - lastTelemSent < 600) return;
+      if (!force && curAeroState === lastSentAero && now - lastTelemSent < 200) return;
+
+      lastTelemSent = now; lastSentAero = curAeroState; lastSentKey = key;
+      fetch('/telemetry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          lastLap: formatTime(lastLap), sectors: sectorDisplay, aero: curAeroState,
+          pitMenu: pitMenuOpen, pitStatus: pitStatusText, curTire: setup.mu.toFixed(2)
+        }),
+        keepalive: true
+      }).catch(() => {});
+    }
+
+    function toggleManualAero() {
+      if (mode !== 'drive' || setup.aeroMode !== 'manual') return;
+      if (manualAeroRequested) manualAeroRequested = false;
+      else if (curAeroState === 'READY') manualAeroRequested = true;
+    }
+
+    function toggleOvertakeErs() {
+      if (setup.ersMode === 'off') return;
+      setup.ersMode = (setup.ersMode === 'overtake') ? 'auto' : 'overtake';
+      document.getElementById('sel-engine-sound').value = setup.engineSound;
+      document.getElementById('sel-ers-mode').value = setup.ersMode;
+    }
+
+    const setupCollapse = document.getElementById('setup-collapse');
+    const btnToggleSetup = document.getElementById('btn-toggle-setup');
+    btnToggleSetup.onclick = () => {
+      btnToggleSetup.blur();
+      const open = setupCollapse.classList.toggle('open');
+      btnToggleSetup.textContent = open ? '⚙️ 收合 ▴' : '⚙️ 調校 ▾';
+    };
+
+    // 內建手機陀螺儀＋觸控控制（Monoposto 模式，免架伺服器、零連線延遲）
+    const mobInput = {
+      active: false,
+      gyroReady: false,
+      gyroZeroDeg: 0,
+      rawTiltDeg: 0,
+      gyroSteer: 0,
+      gas: false,
+      brake: false
+    };
+
+    function handleDeviceMotion(e) {
+      const ag = e.accelerationIncludingGravity;
+      if (!ag || ag.x === null || ag.y === null) return;
+      // 通用重力投影公式：自動適配 iOS / Android 與左右兩種橫屏方向！
+      const ax = ag.x, ay = ag.y;
+      if (Math.abs(ax) < 0.8 && Math.abs(ay) < 0.8) return;
+      const tiltDeg = Math.atan2(ay * (ax >= 0 ? 1 : -1), Math.abs(ax)) * (180 / Math.PI);
+      mobInput.rawTiltDeg = tiltDeg;
+      mobInput.gyroReady = true;
+
+      // 隨車速微調中心死區：低速 2.4° 靈敏、高速 220+ km/h 放寬至 3.6° 濾掉手腕微震
+      const curSpd = Math.hypot(carVx, carVz);
+      const dead = 2.4 + 1.2 * Math.min(1, curSpd / 62);
+      let rel = tiltDeg - mobInput.gyroZeroDeg;
+      if (Math.abs(rel) <= dead) {
+        mobInput.gyroSteer = 0;
+      } else {
+        const s = (Math.abs(rel) - dead) / Math.max(12, setup.gyroRange - dead);
+        const clamped = Math.min(1, s);
+        // 平順非線性曲線：小角度微調超精準、大角度過髮夾彎不遲鈍
+        mobInput.gyroSteer = Math.sign(rel) * (0.34 * clamped + 0.66 * clamped * clamped);
+      }
+    }
+
+    function calibrateGyroZero() {
+      mobInput.gyroZeroDeg = mobInput.rawTiltDeg;
+      const btn = document.getElementById('mob-btn-cal');
+      if (btn) {
+        btn.textContent = '✅ 已歸零';
+        setTimeout(() => { btn.textContent = '🎯 歸零'; }, 900);
+      }
+    }
+
+    async function enableMobileGyroAndAudio() {
+      initAudioContext();
+      audioSys.enabled = true;
+      updateAudioBtnUI();
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceMotionEvent.requestPermission();
+          if (perm === 'granted') {
+            window.addEventListener('devicemotion', handleDeviceMotion);
+          }
+        } catch (_) {}
+      } else {
+        window.addEventListener('devicemotion', handleDeviceMotion);
+      }
+      setTimeout(calibrateGyroZero, 150);
+      document.getElementById('mob-start-overlay').classList.remove('show');
+    }
+
+    function updateAudioBtnUI() {
+      const b1 = document.getElementById('btn-audio');
+      const b2 = document.getElementById('mob-btn-audio');
+      if (b1) b1.textContent = audioSys.enabled ? '🔊 音效' : '🔇 音效';
+      if (b2) {
+        b2.textContent = audioSys.enabled ? '🔊' : '🔇';
+        b2.classList.toggle('on', audioSys.enabled);
+      }
+    }
+
+    function toggleAudio() {
+      initAudioContext();
+      audioSys.enabled = !audioSys.enabled;
+      updateAudioBtnUI();
+    }
+
+    function setMobileUI(enable) {
+      mobInput.active = enable;
+      document.body.classList.toggle('mobile-ui', enable);
+      const btn = document.getElementById('btn-toggle-mob-ui');
+      if (btn) btn.textContent = enable ? '💻 電腦版' : '📱 手機版';
+      if (enable && isTouchDevice && !mobInput.gyroReady) {
+        document.getElementById('mob-start-overlay').classList.add('show');
+      }
+      if (!enable) {
+        document.getElementById('mob-start-overlay').classList.remove('show');
+        document.getElementById('panel').classList.remove('mob-drawer-open');
+      }
+    }
+
+    document.getElementById('btn-audio').onclick = (e) => { e.target.blur(); toggleAudio(); };
+    document.getElementById('mob-btn-audio').onclick = (e) => { e.target.blur(); toggleAudio(); };
+    document.getElementById('btn-mob-launch').onclick = () => { enableMobileGyroAndAudio(); };
+    document.getElementById('btn-dismiss-portrait').onclick = () => {
+      document.getElementById('portrait-overlay').classList.remove('enabled');
+    };
+    document.getElementById('btn-toggle-mob-ui').onclick = (e) => {
+      e.target.blur();
+      setMobileUI(!mobInput.active);
+    };
+    document.getElementById('mob-btn-menu').onclick = () => {
+      const p = document.getElementById('panel');
+      const isOpen = p.classList.toggle('mob-drawer-open');
+      if (isOpen) {
+        setupCollapse.classList.add('open');
+        btnToggleSetup.textContent = '⚙️ 收合 ▴';
+      }
+    };
+    document.getElementById('mob-btn-cal').onclick = () => calibrateGyroZero();
+    document.getElementById('mob-btn-cam').onclick = () => setCamView(camView === 'tcam' ? 'cockpit' : 'tcam');
+    document.getElementById('mob-btn-pit').onclick = () => teleportToPitEntry();
+    document.getElementById('mob-btn-reset').onclick = () => resetDriveCar(false);
+
+    // 綁定手機觸控踏板（支援多指同時按煞車/油門或按 STR/OVT）
+    function bindTouchHold(el, onChange) {
+      const activeIds = new Set();
+      const setPressed = () => {
+        const down = activeIds.size > 0;
+        el.classList.toggle('pressed', down);
+        onChange(down);
+      };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        activeIds.add(e.pointerId);
+        setPressed();
+      });
+      const up = (e) => {
+        activeIds.delete(e.pointerId);
+        setPressed();
+      };
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+      el.addEventListener('lostpointercapture', up);
+    }
+    bindTouchHold(document.getElementById('mob-gas'), (down) => { mobInput.gas = down; });
+    bindTouchHold(document.getElementById('mob-brake'), (down) => { mobInput.brake = down; });
+    document.getElementById('mob-str').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleManualAero(); });
+    document.getElementById('mob-ovt').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleOvertakeErs(); saveSetup(); });
+
+    if (isTouchDevice) setMobileUI(true);
+
+    function syncSetupUI() {
+      document.getElementById('sel-steer-assist').value = setup.steerAssist;
+      document.getElementById('sl-gyro-range').value = setup.gyroRange;
+      document.getElementById('lbl-gyro-range').textContent = `${setup.gyroRange}°`;
+      document.getElementById('sel-auto-gas').value = setup.autoGas ? 'on' : 'off';
+      document.getElementById('sel-brake-assist').value = setup.brakeAssist;
+      document.getElementById('sel-racing-line').value = setup.racingLine ? 'on' : 'off';
+      document.getElementById('sel-esp').value = setup.esp;
+      document.getElementById('sel-tc').value = setup.tc ? 'on' : 'off';
+      document.getElementById('sel-ers-mode').value = setup.ersMode;
+      document.getElementById('sl-aero').value = setup.aero;
+      document.getElementById('lbl-aero').textContent = setup.aero.toFixed(1);
+      const bbPct = Math.round(setup.brakeBias * 100);
+      document.getElementById('sl-bb').value = bbPct;
+      document.getElementById('lbl-bb').textContent = `${bbPct}% 前`;
+      document.getElementById('sl-susp').value = setup.suspension;
+      const sTag = setup.suspension <= 3 ? '軟' : (setup.suspension >= 8 ? '硬' : '中');
+      document.getElementById('lbl-susp').textContent = `${setup.suspension} (${sTag})`;
+      document.getElementById('sl-mass').value = setup.mass;
+      document.getElementById('lbl-mass').textContent = `${setup.mass} kg`;
+      document.getElementById('sel-tire').value = setup.mu.toFixed(2);
+      document.getElementById('sel-aero-mode').value = setup.aeroMode;
+      document.getElementById('sl-steer').value = setup.steer;
+      document.getElementById('lbl-steer').textContent = setup.steer.toFixed(1);
+    }
+    syncSetupUI();
+
+    document.getElementById('sel-steer-assist').onchange = (e) => { setup.steerAssist = e.target.value; saveSetup(); };
+    document.getElementById('sl-gyro-range').oninput = (e) => {
+      setup.gyroRange = parseInt(e.target.value, 10);
+      document.getElementById('lbl-gyro-range').textContent = `${setup.gyroRange}°`;
+      saveSetup();
+    };
+    document.getElementById('sel-auto-gas').onchange = (e) => { setup.autoGas = (e.target.value === 'on'); saveSetup(); };
+    document.getElementById('sel-brake-assist').onchange = (e) => { setup.brakeAssist = e.target.value; saveSetup(); };
+    document.getElementById('sel-racing-line').onchange = (e) => {
+      setup.racingLine = (e.target.value === 'on');
+      if (racingLineMesh) racingLineMesh.visible = setup.racingLine && (mode === 'drive' || mode === 'car');
+      saveSetup();
+    };
+    document.getElementById('sel-esp').onchange = (e) => { setup.esp = e.target.value; saveSetup(); };
+    document.getElementById('sel-tc').onchange = (e) => { setup.tc = (e.target.value === 'on'); saveSetup(); };
+    document.getElementById('sel-engine-sound').onchange = (e) => { setup.engineSound = e.target.value; saveSetup(); };
+    document.getElementById('sel-ers-mode').onchange = (e) => { setup.ersMode = e.target.value; saveSetup(); };
+
+    document.getElementById('sl-aero').oninput = (e) => {
+      setup.aero = parseFloat(e.target.value);
+      document.getElementById('lbl-aero').textContent = setup.aero.toFixed(1);
+      saveSetup();
+      solveLapTelemetry(true);
+    };
+    document.getElementById('sl-bb').oninput = (e) => {
+      const pct = parseInt(e.target.value, 10);
+      setup.brakeBias = pct / 100;
+      document.getElementById('lbl-bb').textContent = `${pct}% 前`;
+      saveSetup();
+    };
+    document.getElementById('sl-susp').oninput = (e) => {
+      const s = parseInt(e.target.value, 10);
+      setup.suspension = s;
+      const tag = s <= 3 ? '軟' : (s >= 8 ? '硬' : '中');
+      document.getElementById('lbl-susp').textContent = `${s} (${tag})`;
+      saveSetup();
+    };
+    document.getElementById('sl-mass').oninput = (e) => {
+      setup.mass = parseFloat(e.target.value);
+      document.getElementById('lbl-mass').textContent = `${setup.mass} kg`;
+      saveSetup();
+      solveLapTelemetry(true);
+    };
+    document.getElementById('sel-tire').onchange = (e) => {
+      setup.mu = parseFloat(e.target.value);
+      syncTireCompoundColor();
+      saveSetup();
+      solveLapTelemetry(true);
+    };
+    document.getElementById('sel-aero-mode').onchange = (e) => {
+      setup.aeroMode = e.target.value;
+      manualAeroRequested = false;
+      saveSetup();
+      solveLapTelemetry(true);
+    };
+    document.getElementById('sl-steer').oninput = (e) => {
+      setup.steer = parseFloat(e.target.value);
+      document.getElementById('lbl-steer').textContent = setup.steer.toFixed(1);
+      saveSetup();
+    };
+
+    const phone = { steer: 0, gas: false, brake: false };
+    if (location.protocol.startsWith('http')) {
+      const es = new EventSource('/events');
+      es.onmessage = (e) => {
+        const d = JSON.parse(e.data);
+        phone.steer = typeof d.steer === 'number' ? d.steer : 0;
+        phone.gas = !!d.gas;
+        phone.brake = !!d.brake;
+        if (d.reset && mode === 'drive') resetDriveCar(false);
+        if (d.toStart && mode === 'drive') resetDriveCar(true);
+        if (d.aeroToggle) toggleManualAero();
+        if (d.pitTire && mode === 'drive') handlePitTireSelect(d.pitTire);
+      };
+    }
+
+    const hudEl = document.getElementById('hud');
+    const pausedTxt = document.getElementById('paused-txt');
+    const vGear = document.getElementById('v-gear');
+    const vSpd = document.getElementById('v-spd');
+    const stateTag = document.getElementById('state-tag');
+    const rpmBar = document.getElementById('rpm-bar');
+    const thrBar = document.getElementById('thr-bar');
+    const brkBar = document.getElementById('brk-bar');
+    const pedalRow = document.getElementById('pedal-row');
+    const ersRow = document.getElementById('ers-row');
+    const ersBar = document.getElementById('ers-bar');
+    const vErs = document.getElementById('v-ers');
+    const lapBox = document.getElementById('lap-box');
+    const vLap = document.getElementById('v-lap');
+    const vLast = document.getElementById('v-last');
+    const vBest = document.getElementById('v-best');
+    const vRpm = document.getElementById('v-rpm');
+    const vG = document.getElementById('v-g');
+    const vSlip = document.getElementById('v-slip');
+    const vT = document.getElementById('v-t');
+    const vS = document.getElementById('v-s');
+    const vDf = document.getElementById('v-df');
+    const vPw = document.getElementById('v-pw');
+    const vAero = document.getElementById('v-aero');
+    const aeroAlert = document.getElementById('aero-alert');
+    const brakeAlert = document.getElementById('brake-alert');
+    const pitBanner = document.getElementById('pit-banner');
+    const pcPitModal = document.getElementById('pc-pit-modal');
+    const pcPitStatus = document.getElementById('pc-pit-status');
+
+    function syncPitModalUI() {
+      pcPitModal.classList.toggle('show', pitMenuOpen);
+      pcPitStatus.textContent = pitStatusText || '請選擇要更換的輪胎配方';
+      document.querySelectorAll('.pc-pit-btn[data-mu]').forEach((b) => {
+        b.classList.toggle('cur', b.dataset.mu === setup.mu.toFixed(2));
+      });
+    }
+
+    function handlePitTireSelect(muStr) {
+      if (!pitMenuOpen || pitServiceTimer > 0) return;
+      if (muStr === 'cancel') {
+        pitMenuOpen = false;
+        pitCooldown = 4.0;
+        pitStatusText = '';
+        syncPitModalUI();
+        pushTelemetry(true);
+        return;
+      }
+      const val = parseFloat(muStr);
+      if (!isFinite(val)) return;
+      pitPendingMu = val;
+      // 依真實 F1 大數據權重隨機換胎秒數：
+      // 70% 正常快換 (2.0~2.6s，峰值 2.3s)、20% 略慢 (2.7~3.8s)、8% 卡槍 (4.0~6.0s)、2% 嚴重卡螺帽 (6.1~8.5s)
+      const u = Math.random();
+      let pitDur = 2.3;
+      if (u < 0.70) {
+        const tri = (Math.random() + Math.random()) * 0.5; // 集中於 0.5 -> 2.3s
+        pitDur = 2.0 + tri * 0.6;
+      } else if (u < 0.90) {
+        pitDur = 2.7 + Math.random() * 1.1;
+      } else if (u < 0.98) {
+        pitDur = 4.0 + Math.random() * 2.0;
+      } else {
+        pitDur = 6.1 + Math.random() * 2.4;
+      }
+      pitServiceTimer = Math.round(pitDur * 10) / 10;
+      pitTotalRoll = pitServiceTimer;
+      pitStatusText = pitTotalRoll >= 4.0
+        ? `⚠️ 螺帽卡住！換胎中... ${pitServiceTimer.toFixed(1)}s`
+        : `🔧 換胎中... ${pitServiceTimer.toFixed(1)}s`;
+      syncPitModalUI();
+      pushTelemetry(true);
+    }
+
+    document.querySelectorAll('.pc-pit-btn[data-mu]').forEach((b) => {
+      b.onclick = () => { b.blur(); handlePitTireSelect(b.dataset.mu); };
+    });
+    document.getElementById('pc-pit-cancel').onclick = (e) => { e.target.blur(); handlePitTireSelect('cancel'); };
+    const fpsBox = document.getElementById('fps-box');
+    const crashBanner = document.getElementById('crash-banner');
+    const crashVignette = document.getElementById('crash-vignette');
+    const hintEl = document.getElementById('hint');
+    const btnPause = document.getElementById('btn-pause');
+    const btnReset = document.getElementById('btn-reset');
+    const btnStart = document.getElementById('btn-start');
+    const btnPitTest = document.getElementById('btn-pit-test');
+
+    function teleportToPitEntry() {
+      if (!pitCfg) return;
+      const targetT = (pitCfg.entryMergeT ? pitCfg.entryMergeT[0] - 0.001 : 0.9515 + 1) % 1; // 剛出 Bus Stop T19，正對維修道入口
+      drvT = targetT;
+      sampleTrack(targetT, curPos, curTan, curRight);
+      const spawnLat = 4.6 * pitCfg.side;
+      carX = curPos.x + curRight.x * spawnLat;
+      carY = curPos.y;
+      carZ = curPos.z + curRight.z * spawnLat;
+      carYaw = Math.atan2(curTan.x, curTan.z);
+      carVx = 0; carVz = 0; turnRate = 0; vLong = 0; vLat = 0; lastLongAccel = 0;
+      latOffset = spawnLat; steerInput = 0; brakePedal = 0; throttlePedal = 0;
+      inPitLane = false; inPitCorridor = false; pitLimiterOn = false; pitS = 0; pitLat = 0;
+      pitMenuOpen = false; pitServiceTimer = 0; pitPendingMu = null; pitCooldown = 0; pitStatusText = '';
+      syncPitModalUI();
+      pitBanner.style.display = 'none';
+      nearestIdx = Math.floor(targetT * lutSize) % lutSize;
+      camReady = false;
+      pushTelemetry(true);
+    }
+
+    const curPos = new THREE.Vector3(), curTan = new THREE.Vector3(), curRight = new THREE.Vector3();
+    const lookPos = new THREE.Vector3(), lookTan = new THREE.Vector3(), lookRight = new THREE.Vector3();
+    const nextPos = new THREE.Vector3(), smoothCamDir = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+    let camReady = false, curFov = 58;
+
+    function getAutoGearForSpeed(vMps) {
+      for (let g = 1; g <= 8; g++) {
+        if (vMps <= GEAR_MAX_V[g] * 0.94 || g === 8) {
+          const rpm = Math.max(RPM_IDLE, Math.min(RPM_REDLINE, (vMps / GEAR_MAX_V[g]) * RPM_REDLINE));
+          return { gear: vMps < 0.6 ? 'N' : String(g), rpm };
+        }
+      }
+      return { gear: '8', rpm: RPM_REDLINE };
+    }
+
+    function resetDriveCar(toStart = false) {
+      const p1T = (1 - (gridCfg.startBackM / totalCurveLen)) % 1;
+      const targetT = toStart ? p1T : drvT;
+      const spawnLat = toStart ? (gridCfg.poleSide * gridCfg.latOffset) : 0;
+      if (toStart) {
+        drvT = p1T;
+        lapTime = 0;
+        lapStarted = false;
+        curLapSectors = [null, null, null];
+      }
+      sampleTrack(targetT, curPos, curTan, curRight);
+      carX = curPos.x + curRight.x * spawnLat;
+      carY = curPos.y;
+      carZ = curPos.z + curRight.z * spawnLat;
+      carYaw = Math.atan2(curTan.x, curTan.z);
+      carVx = 0; carVz = 0; turnRate = 0; vLong = 0; vLat = 0; lastLongAccel = 0;
+      latOffset = spawnLat; steerInput = 0; brakePedal = 0; throttlePedal = 0;
+      inPitLane = false; inPitCorridor = false; pitLimiterOn = false; pitS = 0; pitLat = 0; pitMenuOpen = false; pitServiceTimer = 0; pitPendingMu = null; pitCooldown = 0; pitStatusText = '';
+      syncPitModalUI();
+      pitBanner.style.display = 'none';
+      curLatG = 0; curSlipDeg = 0; curGear = 1; engineRpm = RPM_IDLE; shiftTimer = 0;
+      ersEnergyJ = ERS_CAPACITY_J; ersHarvestedLapJ = 0; ersClipping = false;
+      brakeCueActive = false; autoBrakeAmt = 0;
+      nearestIdx = Math.floor((((targetT % 1) + 1) % 1) * lutSize) % lutSize;
+      crashFlash = 0; crashMsgTimer = 0; surfaceState = 'TRACK';
+      manualAeroRequested = false; curAeroState = 'OFF';
+      crashBanner.style.display = 'none';
+      brakeAlert.style.display = 'none';
+      crashVignette.style.boxShadow = 'inset 0 0 90px rgba(225, 6, 0, 0)';
+      camReady = false;
+      pushTelemetry(true);
+    }
+
+    const mmCanvas = document.getElementById('minimap');
+    const mmCtx = mmCanvas.getContext('2d');
+    const mmPad = 14;
+    const mmScale = Math.min(
+      (mmCanvas.width - mmPad * 2) / Math.max(1, bounds.maxX - bounds.minX),
+      (mmCanvas.height - mmPad * 2) / Math.max(1, bounds.maxZ - bounds.minZ)
+    );
+    const mmOffX = (mmCanvas.width - (bounds.maxX - bounds.minX) * mmScale) * 0.5;
+    const mmOffY = (mmCanvas.height - (bounds.maxZ - bounds.minZ) * mmScale) * 0.5;
+    const toMM = (x, z) => [mmOffX + (x - bounds.minX) * mmScale, mmOffY + (z - bounds.minZ) * mmScale];
+
+    function drawMinimap(mxCar, mzCar) {
+      mmCtx.clearRect(0, 0, mmCanvas.width, mmCanvas.height);
+      mmCtx.beginPath();
+      for (let k = 0; k < lutSize; k += 20) {
+        const [mx, my] = toMM(lutPos[k].x, lutPos[k].z);
+        if (k === 0) mmCtx.moveTo(mx, my); else mmCtx.lineTo(mx, my);
+      }
+      mmCtx.closePath();
+      mmCtx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      mmCtx.lineWidth = 3;
+      mmCtx.stroke();
+
+      const [sx, sy] = toMM(lutPos[0].x, lutPos[0].z);
+      mmCtx.fillStyle = '#22c55e';
+      mmCtx.beginPath(); mmCtx.arc(sx, sy, 3.5, 0, Math.PI * 2); mmCtx.fill();
+
+      if (mxCar !== undefined) {
+        const [cx, cy] = toMM(mxCar, mzCar);
+        mmCtx.fillStyle = '#ff2a2a';
+        mmCtx.beginPath(); mmCtx.arc(cx, cy, 4.5, 0, Math.PI * 2); mmCtx.fill();
+        mmCtx.strokeStyle = '#fff'; mmCtx.lineWidth = 1.5; mmCtx.stroke();
+      }
+    }
+
+    function updateAeroAlertUI() {
+      aeroAlert.className = '';
+      if (mode === 'drive' && curAeroState === 'READY') {
+        aeroAlert.classList.add('ready');
+        aeroAlert.textContent = '⚡ STRAIGHT MODE 可開啟（按 E / 手機 STR）';
+      } else if ((mode === 'drive' || mode === 'car') && curAeroState === 'ACTIVE') {
+        aeroAlert.classList.add('active');
+        aeroAlert.textContent = '⚡ STRAIGHT MODE 開翼中（低風阻）';
+      }
+    }
+
+    function refreshHud(t, spdSignedMps, accel, isThrottle, isBrake, wx, wz) {
+      sampleTrack(t, curPos, null, null);
+      sampleTrack(t + 0.002, nextPos, null, null);
+      const d = Math.hypot(nextPos.x - curPos.x, nextPos.z - curPos.z) || 1;
+      const slope = ((nextPos.y - curPos.y) / d) * 100;
+      const spdAbs = Math.abs(spdSignedMps);
+      const kmh = spdAbs * 3.6;
+      const isStr = curAeroState === 'ACTIVE';
+      const aero = getAeroParams(isStr);
+
+      if (curAeroState === 'ACTIVE') {
+        vAero.textContent = 'STR'; vAero.style.color = '#38bdf8';
+      } else if (curAeroState === 'READY') {
+        vAero.textContent = 'STR 可開!'; vAero.style.color = '#facc15';
+      } else {
+        vAero.textContent = 'CRN'; vAero.style.color = '#94a3b8';
+      }
+      updateAeroAlertUI();
+      brakeAlert.style.display = (mode === 'drive' && brakeCueActive) ? 'block' : 'none';
+
+      if (mode === 'drive' || mode === 'car') {
+        let gearLabel = 'N', dispRpm = RPM_IDLE;
+        if (mode === 'drive') {
+          if (vLong < -0.5) gearLabel = 'R';
+          else if (spdAbs < 0.6 && !isThrottle) gearLabel = 'N';
+          else gearLabel = String(curGear);
+          dispRpm = engineRpm;
+        } else {
+          const ag = getAutoGearForSpeed(spdAbs);
+          gearLabel = ag.gear; dispRpm = ag.rpm;
+        }
+
+        vGear.textContent = gearLabel;
+        vSpd.textContent = `${Math.round(kmh)} km/h`;
+        const rpmPct = Math.max(8, Math.min(100, ((dispRpm - 3500) / (RPM_REDLINE - 3500)) * 100));
+        rpmBar.style.width = `${rpmPct.toFixed(0)}%`;
+        vRpm.textContent = Math.round(dispRpm);
+        vDf.textContent = `${(getDownforceN(spdAbs, aero) / 1000).toFixed(1)} kN`;
+        vPw.textContent = mode === 'drive'
+          ? `${Math.round(curTotalPowerW / 1000)} kW`
+          : (accel >= -1 ? `${Math.round(getPowerW(spdAbs) / 1000)} kW` : '0 kW');
+
+        if (mode === 'drive') {
+          thrBar.style.width = `${(throttlePedal * 100).toFixed(0)}%`;
+          brkBar.style.width = `${(Math.max(brakePedal, autoBrakeAmt) * 100).toFixed(0)}%`;
+
+          const ersPct = (ersEnergyJ / ERS_CAPACITY_J) * 100;
+          ersBar.style.width = `${ersPct.toFixed(1)}%`;
+          ersBar.classList.toggle('ovt', setup.ersMode === 'overtake');
+          ersBar.classList.toggle('low', ersPct < 15 && setup.ersMode !== 'off');
+          if (setup.ersMode === 'off') {
+            vErs.textContent = 'INF'; vErs.style.color = '#94a3b8';
+          } else if (ersClipping) {
+            vErs.textContent = 'CLIP'; vErs.style.color = '#f87171';
+          } else if (setup.ersMode === 'overtake') {
+            vErs.textContent = `OVT ${Math.round(ersPct)}%`; vErs.style.color = '#facc15';
+          } else {
+            vErs.textContent = `${Math.round(ersPct)}%`; vErs.style.color = '#e2e8f0';
+          }
+
+          pitBanner.style.display = (mode === 'drive' && (pitLimiterOn || inPitLane)) ? 'block' : 'none';
+          if (pitLimiterOn && pitCfg) pitBanner.textContent = `🚧 PIT LIMITER ON (${pitCfg.speedLimitKmh} km/h)`;
+          else if (inPitLane) pitBanner.textContent = '🏁 PIT LANE（停進黃色 PIT BOX 換胎）';
+
+          if (vLong < -0.5) { stateTag.textContent = 'REV'; stateTag.style.background = '#6366f1'; stateTag.style.color = '#fff'; }
+          else if (pitLimiterOn) { stateTag.textContent = `PIT ${pitCfg.speedLimitKmh}`; stateTag.style.background = '#0284c7'; stateTag.style.color = '#fff'; }
+          else if (surfaceState === 'GRAVEL') { stateTag.textContent = 'GRAVEL'; stateTag.style.background = '#b45309'; stateTag.style.color = '#fff'; }
+          else if (surfaceState === 'RUN-OFF') { stateTag.textContent = 'RUN-OFF'; stateTag.style.background = '#d97706'; stateTag.style.color = '#fff'; }
+          else if (isBrake || autoBrakeAmt > 0.1) { stateTag.textContent = autoBrakeAmt > 0.1 && !isBrake ? 'A-BRK' : 'BRAKE'; stateTag.style.background = '#e10600'; stateTag.style.color = '#fff'; }
+          else if (surfaceState === 'KERB') { stateTag.textContent = 'KERB'; stateTag.style.background = '#ca8a04'; stateTag.style.color = '#fff'; }
+          else if (isThrottle) { stateTag.textContent = 'GAS'; stateTag.style.background = '#1f7a4c'; stateTag.style.color = '#fff'; }
+          else { stateTag.textContent = 'COAST'; stateTag.style.background = '#2b3344'; stateTag.style.color = '#9fb0c7'; }
+          vLap.textContent = formatTime(lapTime);
+          vLast.textContent = formatTime(lastLap);
+          vBest.textContent = formatTime(bestLap);
+          renderSectorHud();
+        } else {
+          if (accel < -4) { stateTag.textContent = 'BRAKE'; stateTag.style.background = '#e10600'; stateTag.style.color = '#fff'; }
+          else if (accel > 1.5) { stateTag.textContent = 'ACCEL'; stateTag.style.background = '#1f7a4c'; stateTag.style.color = '#fff'; }
+          else { stateTag.textContent = 'FULL'; stateTag.style.background = '#2b3344'; stateTag.style.color = '#9fb0c7'; }
+        }
+      } else {
+        vGear.textContent = '-'; vSpd.textContent = '--'; rpmBar.style.width = '0%';
+        vRpm.textContent = '--'; vDf.textContent = '0.0 kN'; vPw.textContent = '0 kW';
+        stateTag.textContent = ''; stateTag.style.background = 'transparent';
+      }
+
+      vG.textContent = `${Math.abs(curLatG).toFixed(1)} G`;
+      vSlip.textContent = `${curSlipDeg.toFixed(1)}°`;
+      vT.textContent = t.toFixed(3);
+      vS.textContent = `${slope >= 0 ? '+' : ''}${slope.toFixed(1)}%`;
+      drawMinimap(wx !== undefined ? wx : curPos.x, wz !== undefined ? wz : curPos.z);
+
+      // 同步手機精簡儀表板與 STR / OVT 按鈕狀態
+      if (mobInput.active) {
+        const mg = document.getElementById('mob-gear');
+        const ms = document.getElementById('mob-spd');
+        const mst = document.getElementById('mob-state');
+        const mlap = document.getElementById('mob-lap');
+        const mers = document.getElementById('mob-ers');
+        const mrpm = document.getElementById('mob-rpm-strip');
+        const mstr = document.getElementById('mob-str');
+        const movt = document.getElementById('mob-ovt');
+        if (mg) mg.textContent = vGear.textContent;
+        if (ms) ms.textContent = Math.round(kmh);
+        if (mst) mst.textContent = `KM/H · ${pitLimiterOn ? 'PIT 80' : surfaceState}`;
+        if (mlap) mlap.textContent = formatTime(lapTime);
+        if (mers) mers.textContent = setup.ersMode === 'off' ? 'ERS INF' : `ERS ${Math.round((ersEnergyJ / ERS_CAPACITY_J) * 100)}%`;
+        if (mrpm) mrpm.style.width = rpmBar.style.width;
+        if (mstr) {
+          mstr.classList.toggle('ready', curAeroState === 'READY');
+          mstr.classList.toggle('active', curAeroState === 'ACTIVE');
+          mstr.textContent = curAeroState === 'ACTIVE' ? 'STR 開' : (curAeroState === 'READY' ? 'STR 可開' : 'STR');
+        }
+        if (movt) movt.classList.toggle('ovt-on', setup.ersMode === 'overtake');
+      }
+    }
+
+    function togglePause() {
+      if (mode === 'drive') return;
+      paused = !paused;
+      pausedTxt.style.display = paused ? 'block' : 'none';
+      btnPause.classList.toggle('active', paused);
+    }
+
+    btnPause.onclick = () => { btnPause.blur(); togglePause(); };
+    btnReset.onclick = () => { btnReset.blur(); resetDriveCar(false); };
+    btnStart.onclick = () => { btnStart.blur(); resetDriveCar(true); };
+    btnPitTest.onclick = () => { btnPitTest.blur(); teleportToPitEntry(); };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (mode !== 'drive') { if (!e.repeat) togglePause(); return; }
+      }
+      if (e.code === 'KeyR' && mode === 'drive' && !e.repeat) resetDriveCar(false);
+      if (e.code === 'KeyT' && mode === 'drive' && !e.repeat) resetDriveCar(true);
+      if (e.code === 'KeyP' && mode === 'drive' && !e.repeat) teleportToPitEntry();
+      if (e.code === 'KeyE' && mode === 'drive' && !e.repeat) toggleManualAero();
+      if (e.code === 'KeyO' && mode === 'drive' && !e.repeat) { toggleOvertakeErs(); saveSetup(); }
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+    function setMode(m) {
+      mode = m; camReady = false; paused = false;
+      curAeroState = 'OFF'; manualAeroRequested = false; brakeCueActive = false;
+      pausedTxt.style.display = 'none'; btnPause.classList.remove('active');
+      ['btn-bird', 'btn-walk', 'btn-car', 'btn-drive'].forEach(id => document.getElementById(id).classList.remove('active'));
+      document.getElementById(`btn-${m}`).classList.add('active');
+
+      hudEl.style.display = (m === 'bird') ? 'none' : 'block';
+      document.getElementById('steer-grip-hud').style.display = (m === 'drive') ? 'flex' : 'none';
+      if (mobInput.active) {
+        document.getElementById('mob-controls').style.display = (m === 'drive') ? 'flex' : 'none';
+      }
+      pedalRow.style.display = (m === 'drive') ? 'flex' : 'none';
+      ersRow.style.display = (m === 'drive') ? 'flex' : 'none';
+      lapBox.style.display = (m === 'drive') ? 'block' : 'none';
+      btnPause.style.display = (m === 'walk' || m === 'car') ? 'inline-block' : 'none';
+      btnReset.style.display = (m === 'drive') ? 'inline-block' : 'none';
+      btnStart.style.display = (m === 'drive') ? 'inline-block' : 'none';
+      btnPitTest.style.display = (m === 'drive') ? 'inline-block' : 'none';
+
+      scene.fog.near = (m === 'bird') ? 1400 : 240;
+      scene.fog.far  = (m === 'bird') ? 5500 : 1050;
+
+      if (m !== 'drive') {
+        crashBanner.style.display = 'none';
+        brakeAlert.style.display = 'none';
+        crashVignette.style.boxShadow = 'inset 0 0 90px rgba(225, 6, 0, 0)';
+      }
+
+      if (m === 'drive') hintEl.innerHTML = '<b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>O</b> 超車電能｜<b>R</b> 原地｜<b>T</b> 回起點';
+      else if (m === 'car') hintEl.textContent = '自動跑圈（依即時 SI 物理求解）｜Space 暫停';
+      else if (m === 'walk') hintEl.textContent = 'W / S 前後漫步（Shift 加速）｜Space 暫停';
+      else hintEl.textContent = '滑鼠左鍵旋轉｜右鍵平移｜滾輪縮放';
+
+      controls.enabled = (m === 'bird');
+      if (m === 'bird') {
+        camera.fov = 58; camera.updateProjectionMatrix();
+        camera.position.copy(birdCamPos); controls.target.copy(birdCamTarget);
+      }
+      if (racingLineMesh) racingLineMesh.visible = setup.racingLine && (m === 'drive' || m === 'car');
+      updateAeroAlertUI();
+      pushTelemetry(true);
+    }
+
+    function setCamView(v) {
+      camView = v; camReady = false;
+      document.getElementById('btn-tcam').classList.toggle('active', v === 'tcam');
+      document.getElementById('btn-cockpit').classList.toggle('active', v === 'cockpit');
+    }
+
+    document.getElementById('btn-bird').onclick = (e) => { e.target.blur(); setMode('bird'); };
+    document.getElementById('btn-walk').onclick = (e) => { e.target.blur(); setMode('walk'); };
+    document.getElementById('btn-car').onclick = (e) => { e.target.blur(); setMode('car'); };
+    document.getElementById('btn-drive').onclick = (e) => { e.target.blur(); setMode('drive'); };
+    document.getElementById('btn-tcam').onclick = (e) => { e.target.blur(); setCamView('tcam'); };
+    document.getElementById('btn-cockpit').onclick = (e) => { e.target.blur(); setCamView('cockpit'); };
+
+    // =========================================================================
+    // 7. 主迴圈（2.5D 自由世界座標 + 轉向/煞車輔助 + 8速變速箱 + 2026 ERS）
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let hudAccum = 0, fpsAccum = 0, frameCount = 0, latestAccel = 0;
+    resetDriveCar(true);
+    refreshHud(0, 0, 0, false, false, carX, carZ);
+
+    // =========================================================================
+    // 操控翻譯層（Control Translation Layer）：與底層物理分離
+    // 負責：踏板平滑、轉向輔助、高速防手抖曲線、阿克曼最大轉角映射、車身穩定 (ESP)
+    // =========================================================================
+    let curDeltaSteer = 0;
+    let curFrontGripRatio = 0;
+    let curMaxSlipRatio = 0;
+    let wheelSpinAngle = 0;
+    let camRollSmooth = 0;
+
+    function translateSteering(rawSteer, speedAbs, vLongCur, headingAlign, totalNormal, gripFactor) {
+      let finalSteerCmd = rawSteer;
+      // 只有使用者主動選低/中輔助時才輕度引導航向（不吸回中線，保留你的走線選擇）
+      if (setup.steerAssist !== 'off' && !inPitCorridor && vLongCur > 6 && headingAlign > 0.45) {
+        const assistBlend = setup.steerAssist === 'med' ? 0.34 : 0.16;
+        const lookDist = Math.max(18, Math.min(42, speedAbs * 0.44));
+        sampleTrack(drvT + lookDist / totalCurveLen, lookPos, lookTan, lookRight);
+        // 保持駕駛自己選的橫向位置，不再偷偷乘 0.88 吸回中線
+        const keepLat = Math.max(-kerbStart + 1.0, Math.min(kerbStart - 1.0, latOffset));
+        const tx = lookPos.x + lookRight.x * keepLat;
+        const tz = lookPos.z + lookRight.z * keepLat;
+        const desiredYaw = Math.atan2(tx - carX, tz - carZ);
+        let yawErr = carYaw - desiredYaw;
+        while (yawErr > Math.PI) yawErr -= Math.PI * 2;
+        while (yawErr < -Math.PI) yawErr += Math.PI * 2;
+        const assistSteer = Math.max(-0.65, Math.min(0.65, yawErr * 1.8));
+        finalSteerCmd = Math.max(-1, Math.min(1, rawSteer + assistSteer * assistBlend));
+      }
+
+      // 漸進轉向曲線：微調精準、打滿靈活
+      const sAbs = Math.abs(finalSteerCmd);
+      const steerShaped = Math.sign(finalSteerCmd) * (0.35 * sAbs + 0.35 * sAbs * sAbs + 0.30 * sAbs * sAbs * sAbs);
+
+      // 物理反推最大前輪轉角（阿克曼幾何角 + 寬容輪胎峰值滑角）
+      const aLatMax = (setup.mu * gripFactor * totalNormal) / setup.mass;
+      const vEff = Math.max(speedAbs, 4.0);
+      const ackermann = Math.atan((WHEELBASE * aLatMax) / (vEff * vEff));
+      const peakSlip = 0.095 + 0.055 / (1 + Math.pow(speedAbs / 32, 2));
+      const maxSteerAngle = Math.min(0.55, ackermann + peakSlip);
+      return { deltaSteer: steerShaped * maxSteerAngle, aLatMax };
+    }
+
+    function calcEspYawTorque(deltaSteer, vLongCur, vLatCur, curTurnRate, slipR, aLatMax, Iz) {
+      if (setup.esp === 'off' || vLongCur < 5.0) return 0;
+      // 計算在真實物理抓地力上限內，方向盤要求的合理偏航率（絕不偷加抓地力）
+      const maxPhysYaw = aLatMax / Math.max(vLongCur, 5.0);
+      const desiredYaw = Math.max(-maxPhysYaw, Math.min(maxPhysYaw, (vLongCur / WHEELBASE) * Math.tan(deltaSteer)));
+      const yawErr = curTurnRate - desiredYaw;
+
+      // 只在車身出現過度旋轉（甩尾／自轉趨勢）時介入抑制，不幫你硬拉進彎
+      const gainYaw = setup.esp === 'med' ? 5.2 : 2.8;
+      const gainSlip = setup.esp === 'med' ? 4.0 : 1.8;
+      const bodySlip = Math.atan2(vLatCur, Math.max(vLongCur, 5.0));
+      const oversteerSlip = Math.abs(slipR) > 0.06 ? (Math.abs(slipR) - 0.06) * Math.sign(curTurnRate) : 0;
+
+      const espTorque = -(yawErr * gainYaw + oversteerSlip * gainSlip - bodySlip * 0.6) * Iz;
+      return Math.max(-Iz * 12, Math.min(Iz * 12, espTorque));
+    }
+
+    function stepFreeCarPhysics(dt, throttleKey, brakeKey, steerTarget) {
+      // 1. 柔和踏板壓力（讓按鍵／手機觸控有漸進感，不會一按就 100% 鎖死）
+      const thrRate = throttleKey ? 14 : 20;
+      const brkRate = brakeKey ? 11 : 22;
+      throttlePedal += ((throttleKey ? 1 : 0) - throttlePedal) * (1 - Math.exp(-thrRate * dt));
+      brakePedal += ((brakeKey ? 1 : 0) - brakePedal) * (1 - Math.exp(-brkRate * dt));
+
+      const spdPre = Math.hypot(carVx, carVz);
+      const isReturning = Math.abs(steerTarget) < Math.abs(steerInput) || (steerTarget * steerInput < 0);
+      let steerRate;
+      if (mobInput.gyroReady && (Math.abs(mobInput.gyroSteer) > 0.001 || (mobInput.active && Math.abs(steerTarget) < 0.001))) {
+        // 手機陀螺儀自適應濾波：高速小角度微調柔化防畫龍，大角度入彎維持高響應
+        const isSmallHighSpd = (spdPre > 45 && Math.abs(steerTarget) < 0.22);
+        steerRate = isSmallHighSpd ? 11.5 : 18.0;
+      } else {
+        // 鍵盤：低速髮夾彎靈活、高速直道變沉防手抖；回正速率也隨車速柔化，不再猛彈拉直
+        const speedDamp = 1 / (1 + Math.pow(spdPre / 52, 1.5));
+        const returnRate = 7.8 + 2.8 * speedDamp;
+        const turnInRate = 3.2 + 4.6 * speedDamp;
+        steerRate = (isReturning ? returnRate : turnInRate) * setup.steer;
+      }
+      steerInput += (steerTarget - steerInput) * (1 - Math.exp(-steerRate * dt));
+
+      // 2. 車體座標系
+      const fwdX = Math.sin(carYaw), fwdZ = Math.cos(carYaw);
+      const rightX = -Math.cos(carYaw), rightZ = Math.sin(carYaw);
+      vLong = carVx * fwdX + carVz * fwdZ;
+      vLat  = carVx * rightX + carVz * rightZ;
+      const speedAbs = Math.hypot(carVx, carVz);
+
+      // 3. 腳下賽道資訊與材質
+      sampleTrack(drvT, curPos, curTan, curRight);
+      latOffset = (carX - curPos.x) * curRight.x + (carZ - curPos.z) * curRight.z;
+      const sideSign = latOffset < 0 ? -1 : 1;
+      const { surface: curSurf } = sampleWall(drvT, sideSign);
+
+      // 獨立座標系維修道判定（pitLut 雙通道狀態機＋自動限速線＋停車格換胎）
+      if (pitCooldown > 0) pitCooldown = Math.max(0, pitCooldown - dt);
+      const pProj = projectToPitLane(carX, carZ);
+      pitS = pProj.s;
+      pitLat = pProj.lat;
+      pitNearestIdx = pProj.idx;
+      const ks = pitCfg ? pitCfg.keyS : null;
+
+      if (pitCfg && pitLut && ks) {
+        if (!inPitCorridor) {
+          const inEntryMouth = pitS >= 0.01 && pitS <= 0.18 && pitLat >= -pProj.leftW && pitLat <= pProj.rightW + 1.5;
+          if (inEntryMouth && (latOffset * pitCfg.side) > (roadEdge + 0.3)) {
+            inPitCorridor = true;
+          }
+        } else {
+          const outEnd = ks.outerWallEnd || 0.918;
+          if (pitS > outEnd || ((pitS > ks.innerWallEnd || pitS < 0.09) && (latOffset * pitCfg.side) < (roadEdge - 0.2))) {
+            inPitCorridor = false;
+          }
+        }
+      } else {
+        inPitCorridor = false;
+      }
+
+      inPitLane = inPitCorridor;
+      pitLimiterOn = !!(inPitCorridor && ks && pitS >= ks.limitStart && pitS <= ks.limitEnd);
+
+      if (pitServiceTimer > 0) {
+        pitServiceTimer = Math.max(0, pitServiceTimer - dt);
+        carVx = 0; carVz = 0; vLong = 0; vLat = 0; turnRate = 0;
+        pitStatusText = pitTotalRoll >= 4.0 ? `⚠️ 螺帽卡住！(${pitTotalRoll.toFixed(1)}s) 剩 ${pitServiceTimer.toFixed(1)}s` : `🔧 換胎中... ${pitServiceTimer.toFixed(1)}s`;
+        if (pitServiceTimer <= 0 && pitPendingMu !== null) {
+          setup.mu = pitPendingMu;
+          pitPendingMu = null;
+          document.getElementById('sel-tire').value = setup.mu.toFixed(2);
+          syncTireCompoundColor();
+          saveSetup();
+          solveLapTelemetry(false);
+          pitMenuOpen = false;
+          pitCooldown = 5.0;
+          pitStatusText = '';
+          syncPitModalUI();
+          pushTelemetry(true);
+        } else {
+          syncPitModalUI();
+        }
+        return;
+      }
+
+      if (inPitCorridor && pitLut && ks && pitCooldown <= 0 && Math.abs(vLong) < 0.7) {
+        const distToBoxM = Math.abs(pitS - ks.boxCenter) * pitLut.length;
+        if (distToBoxM < 12.0 && !pitMenuOpen) {
+          pitMenuOpen = true;
+          pitStatusText = '請選擇要更換的輪胎配方';
+          syncPitModalUI();
+          pushTelemetry(true);
+        }
+      } else if (pitMenuOpen && Math.abs(vLong) > 2.5) {
+        pitMenuOpen = false;
+        pitStatusText = '';
+        syncPitModalUI();
+        pushTelemetry(true);
+      }
+
+      // 懸吊軟硬影響路緣石穩定度（越軟壓路緣石抓地力掉越少）
+      const kerbGrip = 0.96 - (setup.suspension - 1) * 0.006;
+      const absLat = Math.abs(latOffset);
+      let gripFactor = 1.0, surfaceDrag = 0;
+      if (inPitLane) {
+        surfaceState = 'PIT';
+        gripFactor = 0.95;
+      } else if (absLat > roadEdge) {
+        if (curSurf === 2) {
+          surfaceState = 'GRAVEL';
+          gripFactor = 0.68;
+          surfaceDrag = 3.2 + 11.5 * Math.min(1, speedAbs / 28);
+        } else {
+          surfaceState = 'RUN-OFF';
+          gripFactor = 0.84;
+          surfaceDrag = 1.6 + 2.4 * Math.min(1, speedAbs / 25);
+        }
+      } else if (absLat > kerbStart && speedAbs > 5) {
+        surfaceState = 'KERB';
+        gripFactor = kerbGrip;
+      } else {
+        surfaceState = 'TRACK';
+      }
+
+      const headingAlign = fwdX * curTan.x + fwdZ * curTan.z;
+      const sinThetaCar = curTan.y * headingAlign;
+      const cosThetaCar = Math.sqrt(Math.max(0.01, 1 - sinThetaCar * sinThetaCar));
+
+      // 4. 煞車提示與輕度自動減速（查詢前方 LTS 速度曲線）
+      autoBrakeAmt = 0;
+      brakeCueActive = false;
+      if (setup.brakeAssist !== 'off' && vLong > 14 && headingAlign > 0.45) {
+        const aheadDist1 = Math.max(20, vLong * 0.85);
+        const aheadDist2 = Math.max(45, (vLong * vLong) / 36);
+        const vLts1 = sampleAutoSpeed(drvT + aheadDist1 / totalCurveLen);
+        const vLts2 = sampleAutoSpeed(drvT + aheadDist2 / totalCurveLen);
+        const vTarget = Math.min(vLts1, vLts2) * 0.90;
+        const overspeed = vLong - vTarget;
+        if (overspeed > 3.5 && vTarget < 65) {
+          brakeCueActive = true;
+          if (setup.brakeAssist === 'low' && brakePedal < 0.25) {
+            autoBrakeAmt = Math.min(0.95, (overspeed - 3.5) / 10.0);
+          }
+        }
+      }
+      const effBrake = Math.max(brakePedal, autoBrakeAmt);
+      const effThrottle = autoBrakeAmt > 0.25 ? throttlePedal * 0.15 : throttlePedal;
+
+      // 5. 2026 Straight Mode 判定
+      const zoneAllowed = straightZones.length > 0 ? inStraightZone(drvT) : (Math.abs(curLatG) < 1.8);
+      const canActivateAero = effBrake < 0.15 && zoneAllowed && vLong > 30 &&
+        headingAlign > 0.85 && (surfaceState === 'TRACK' || surfaceState === 'KERB');
+
+      if (setup.aeroMode === 'off' || !canActivateAero) {
+        manualAeroRequested = false;
+        curAeroState = 'OFF';
+      } else if (setup.aeroMode === 'auto') {
+        curAeroState = (effThrottle > 0.5 && vLong > 45 && Math.abs(steerInput) < 0.28 && Math.abs(curLatG) < 2.2)
+          ? 'ACTIVE' : 'OFF';
+      } else {
+        curAeroState = manualAeroRequested ? 'ACTIVE' : 'READY';
+      }
+      const isStraightActive = curAeroState === 'ACTIVE';
+
+      // 6. 8 速自動變速箱（計算真實檔位、轉速與換檔微頓挫）
+      if (shiftTimer > 0) shiftTimer = Math.max(0, shiftTimer - dt);
+      if (vLong >= -0.25) {
+        const vForGear = Math.max(0, vLong);
+        let rawRpm = (vForGear / GEAR_MAX_V[curGear]) * RPM_REDLINE;
+        if (curGear === 1 && rawRpm < RPM_IDLE) {
+          rawRpm = RPM_IDLE + effThrottle * 1800 * (1 - vForGear / 12);
+        }
+        engineRpm = Math.max(RPM_IDLE, Math.min(RPM_REDLINE + 200, rawRpm));
+
+        if (shiftTimer <= 0) {
+          if (curGear < 8 && engineRpm >= RPM_UPSHIFT && effThrottle > 0.2) {
+            curGear++;
+            shiftTimer = 0.055; // 55ms 無縫升檔微頓挫
+          } else if (curGear > 1) {
+            const downThresh = effBrake > 0.2 ? RPM_DOWNSHIFT_BRK : RPM_DOWNSHIFT;
+            if (engineRpm <= downThresh) {
+              curGear--;
+              shiftTimer = 0.04;
+            }
+          }
+        }
+      } else {
+        engineRpm = Math.min(9500, RPM_IDLE + Math.abs(vLong) * 320);
+      }
+
+      // 7. 空力與前後軸載重（懸吊越硬重心轉移越快、幅度略高）
+      const aero = getAeroParams(isStraightActive);
+      const fDown = vLong > 0 ? getDownforceN(vLong, aero) : 0;
+      const fDrag = getDragN(vLong, aero) * Math.sign(vLong);
+      const staticNormal = Math.max(0, setup.mass * G * cosThetaCar);
+      const totalNormal = staticNormal + fDown;
+
+      const maxTransfer = (0.04 + setup.suspension * 0.0025) * staticNormal;
+      const weightTransfer = Math.max(-maxTransfer, Math.min(maxTransfer,
+        (setup.mass * lastLongAccel * CG_HEIGHT) / WHEELBASE));
+      const loadF = Math.max(800, staticNormal * (CG_REAR / WHEELBASE) + 0.47 * fDown - weightTransfer);
+      const loadR = Math.max(800, staticNormal * (CG_FRONT / WHEELBASE) + 0.53 * fDown + weightTransfer);
+
+      const fMaxF = setup.mu * gripFactor * loadF;
+      const fMaxR = setup.mu * gripFactor * loadR;
+
+      // 8. 呼叫操控翻譯層取得前輪轉角與當前物理側向 G 上限
+      const { deltaSteer, aLatMax } = translateSteering(steerInput, speedAbs, vLong, headingAlign, totalNormal, gripFactor);
+      curDeltaSteer = deltaSteer;
+
+      // 9. 前後輪側滑角與橫向輪胎力（圓滑過渡曲線，放寬可操作窗口避免懸崖式失控）
+      let fLatF = 0, fLatR = 0, slipF = 0, slipR = 0;
+      const isReversing = vLong < -0.25;
+
+      if (speedAbs > 2.2 && !isReversing) {
+        const vSafe = Math.max(vLong, 3.5);
+        const vLatF = vLat + turnRate * CG_FRONT;
+        const vLatR = vLat - turnRate * CG_REAR;
+        slipF = deltaSteer - Math.atan2(vLatF, vSafe);
+        slipR = -Math.atan2(vLatR, vSafe);
+
+        // 平滑雙段式輪胎曲線（雙 tanh 疊加，無分段折角）：
+        // 0°~4° 小滑角高剛性俐落咬地不發飄，5°~12° 進極限區平緩過渡、好救車不爆甩
+        const frontLoadFrac = 0.76 * Math.tanh(16.5 * slipF) + 0.24 * Math.tanh(6.0 * slipF);
+        const rearLoadFrac  = 0.78 * Math.tanh(19.0 * slipR) + 0.22 * Math.tanh(7.0 * slipR);
+        fLatF = fMaxF * frontLoadFrac;
+        fLatR = fMaxR * rearLoadFrac;
+        curFrontGripRatio = Math.abs(frontLoadFrac);
+        curMaxSlipRatio = Math.max(Math.abs(frontLoadFrac), Math.abs(rearLoadFrac));
+        curSlipDeg = Math.abs(Math.atan2(vLat, vSafe) * 180 / Math.PI);
+      } else {
+        const targetTurn = (vLong / WHEELBASE) * Math.tan(deltaSteer);
+        turnRate += (targetTurn - turnRate) * Math.min(1, 14 * dt);
+        vLat *= Math.max(0, 1 - 12 * dt);
+        curSlipDeg = 0;
+        curFrontGripRatio = 0;
+        curMaxSlipRatio = 0;
+      }
+
+      // 10. 縱向驅動 / 2026 ERS 充放電 / 煞車平衡 / 倒車
+      let fLong = 0;
+      curTotalPowerW = 0;
+      ersClipping = false;
+      const fRoll = 0.015 * totalNormal * Math.sign(vLong);
+      const fGrade = setup.mass * G * sinThetaCar;
+      const fSurf = setup.mass * surfaceDrag * Math.sign(vLong);
+      const fScrub = (Math.abs(fLatF * Math.sin(deltaSteer)) +
+        0.05 * (Math.abs(fLatF * slipF) + Math.abs(fLatR * slipR))) * (vLong >= 0 ? 1 : -1);
+
+      if (brakeKey && vLong <= 0.4 && !throttleKey) {
+        if (vLong > -12.0) {
+          const fRev = Math.min(4800, 0.55 * fMaxR);
+          fLong = -fRev - fGrade - fSurf;
+        } else {
+          fLong = -fGrade - fSurf;
+        }
+      } else if (effBrake > 0.05 && vLong > 0.4) {
+        // 依車庫「煞車平衡」分配前後煞車力
+        const bb = setup.brakeBias;
+        const brkDemand = effBrake * 0.94 * setup.mu * gripFactor * totalNormal;
+        const fBrkF = Math.min(brkDemand * bb, fMaxF * 0.92);
+        const fBrkR = Math.min(brkDemand * (1 - bb), fMaxR * 0.58);
+
+        const latScaleF = Math.sqrt(Math.max(0.30, 1 - Math.pow((fBrkF * 0.82) / Math.max(1, fMaxF), 2)));
+        const latScaleR = Math.sqrt(Math.max(0.88, 1 - Math.pow((fBrkR * 0.30) / Math.max(1, fMaxR), 2)));
+        fLatF *= latScaleF;
+        fLatR *= latScaleR;
+
+        // 2026 MGU-K 煞車動能回收（上限 350 kW、單圈 8.5 MJ）
+        if (setup.ersMode !== 'off' && ersEnergyJ < ERS_CAPACITY_J && ersHarvestedLapJ < ERS_HARVEST_LAP_CAP_J) {
+          const regenW = Math.min(350000, fBrkR * vLong * 0.85);
+          const addJ = Math.min(regenW * dt, ERS_CAPACITY_J - ersEnergyJ, ERS_HARVEST_LAP_CAP_J - ersHarvestedLapJ);
+          ersEnergyJ += addJ;
+          ersHarvestedLapJ += addJ;
+        }
+
+        const fEngBrk = 500 + 0.10 * engineRpm;
+        fLong = -(fBrkF + fBrkR) - fDrag - fRoll - fEngBrk - fGrade - fSurf - fScrub;
+      } else if (effThrottle > 0.05) {
+        if (vLong < -0.3) {
+          fLong = Math.min(9000, 0.8 * fMaxR) - fGrade - fSurf;
+        } else {
+          // 內燃機 ICE（換檔瞬間有短暫頓挫）
+          const shiftFactor = shiftTimer > 0 ? 0.35 : 1.0;
+          const pIce = getIcePowerW(engineRpm) * effThrottle * shiftFactor;
+
+          // 2026 MGU-K 電池放電
+          let pMguk = 0;
+          const mgukCap = getMgukPowerCapW(vLong, setup.ersMode) * effThrottle;
+          if (setup.ersMode === 'off') {
+            pMguk = getMgukPowerCapW(vLong, 'auto') * effThrottle;
+          } else if (mgukCap > 0) {
+            if (ersEnergyJ > 1000) {
+              pMguk = mgukCap;
+              ersEnergyJ = Math.max(0, ersEnergyJ - pMguk * dt);
+            } else {
+              ersClipping = true; // 電量耗盡，僅剩 400 kW 內燃機！
+            }
+          }
+
+          curTotalPowerW = pIce + pMguk;
+          const fDriveRaw = curTotalPowerW / Math.max(vLong, 5.0);
+          const rearLatRatio = Math.min(0.95, Math.abs(fLatR) / Math.max(1, fMaxR));
+
+          let fDrive = fDriveRaw;
+          if (setup.tc) {
+            // 防滑循跡開啟：彎中智慧限縮扭力，不讓車尾突然爆甩
+            const rearLongCap = fMaxR * Math.sqrt(Math.max(0.28, 1 - rearLatRatio * rearLatRatio * 0.72));
+            fDrive = Math.min(fDriveRaw, rearLongCap);
+          } else {
+            // 關閉 TC：允許大馬力硬踩突破後輪抓地力（真實動力甩尾）
+            fDrive = Math.min(fDriveRaw, fMaxR * 1.05);
+            const driveUsage = fDrive / Math.max(1, fMaxR);
+            if (driveUsage > 0.65) {
+              fLatR *= Math.sqrt(Math.max(0.55, 1 - Math.pow((driveUsage - 0.65) * 1.1, 2)));
+            }
+          }
+          fLong = fDrive - fDrag - fRoll - fGrade - fSurf - fScrub;
+        }
+      } else {
+        // 滑行（引擎煞車 + Lift-and-Coast 輕度動能回充）
+        const fEng = Math.abs(vLong) > 0.2 ? (650 + 0.13 * engineRpm) * Math.sign(vLong) : 0;
+        if (setup.ersMode !== 'off' && vLong > 18 && ersEnergyJ < ERS_CAPACITY_J && ersHarvestedLapJ < ERS_HARVEST_LAP_CAP_J) {
+          const coastRegenW = setup.ersMode === 'harvest' ? 180000 : 110000;
+          const addJ = Math.min(coastRegenW * dt, ERS_CAPACITY_J - ersEnergyJ, ERS_HARVEST_LAP_CAP_J - ersHarvestedLapJ);
+          ersEnergyJ += addJ;
+          ersHarvestedLapJ += addJ;
+        }
+        fLong = -fDrag - fRoll - fEng - fGrade - fSurf - fScrub;
+      }
+
+      // 11. 更新速度、偏航角速度與位置
+      const aLong = fLong / setup.mass;
+      lastLongAccel = aLong;
+      const aLat = (fLatF + fLatR) / setup.mass;
+      curLatG = aLat / G;
+
+      let nextVLong = vLong + (aLong + turnRate * vLat) * dt;
+      if (!throttleKey && !brakeKey && autoBrakeAmt <= 0 && Math.abs(vLong) < 0.35 && Math.abs(fGrade) < 2500) {
+        nextVLong = 0;
+      }
+      if (effBrake > 0.05 && vLong > 0 && nextVLong < 0) nextVLong = 0;
+
+      if (speedAbs > 2.2 && !isReversing) {
+        vLat += (aLat - turnRate * vLong) * dt;
+        // 方向盤回正且未打滑時，平順收斂殘留橫移餘震（只穩定車身姿態，絕不往賽道中線拉）
+        if (Math.abs(steerInput) < 0.04 && vLong > 12 && Math.abs(slipR) < 0.08) {
+          vLat *= Math.max(0, 1 - 1.8 * dt);
+        }
+        const Iz = YAW_INERTIA_FACTOR * setup.mass * CG_FRONT * CG_REAR;
+        const yawDamp = turnRate * (240 + 8.5 * speedAbs);
+        const espTorque = calcEspYawTorque(deltaSteer, vLong, vLat, turnRate, slipR, aLatMax, Iz);
+        const yawTorque = fLatF * CG_FRONT - fLatR * CG_REAR - yawDamp + espTorque;
+        turnRate += (yawTorque / Iz) * dt;
+        turnRate = Math.max(-3.4, Math.min(3.4, turnRate));
+      }
+
+      if (pitLimiterOn && pitCfg) {
+        const limitMps = pitCfg.speedLimitKmh / 3.6;
+        if (nextVLong > limitMps) {
+          nextVLong = limitMps; // 一過白線直接瞬降並鎖定於速限（如 80 km/h）
+        }
+      }
+      vLong = nextVLong;
+      carYaw -= turnRate * dt;
+
+      const nFwdX = Math.sin(carYaw), nFwdZ = Math.cos(carYaw);
+      const nRightX = -Math.cos(carYaw), nRightZ = Math.sin(carYaw);
+      carVx = vLong * nFwdX + vLat * nRightX;
+      carVz = vLong * nFwdZ + vLat * nRightZ;
+
+      carX += carVx * dt;
+      carZ += carVz * dt;
+
+      // 12. 視覺＝物理實體碰撞：7 點車身包絡（前翼左右角＋鼻錐＋側箱＋車尾左右角）vs 全場實體牆線段
+      const prevT = drvT;
+      const carHullPts = [
+        [-0.96,  3.04], [ 0.96,  3.04], [ 0.00,  3.30],
+        [-0.94,  0.20], [ 0.94,  0.20],
+        [-0.94, -2.42], [ 0.94, -2.42]
+      ];
+      const cornerR = 0.14;
+      const IzCol = YAW_INERTIA_FACTOR * setup.mass * CG_FRONT * CG_REAR;
+
+      // 查詢車子周圍 3x3 空間網格內的實體牆線段（避免全場掃描、零卡頓）
+      const cxCell = Math.floor(carX / WALL_CELL);
+      const czCell = Math.floor(carZ / WALL_CELL);
+      const candIds = [];
+      const seenFlag = new Set();
+      for (let gx = cxCell - 1; gx <= cxCell + 1; gx++) {
+        for (let gz = czCell - 1; gz <= czCell + 1; gz++) {
+          const bucket = wallGrid.get(gx * 73856093 ^ gz * 19349663);
+          if (!bucket) continue;
+          for (let b = 0; b < bucket.length; b++) {
+            const id = bucket[b];
+            if (!seenFlag.has(id)) { seenFlag.add(id); candIds.push(id); }
+          }
+        }
+      }
+
+      let hitWallThisStep = false;
+      for (let iter = 0; iter < 2; iter++) {
+        const cFwdX = Math.sin(carYaw), cFwdZ = Math.cos(carYaw);
+        const cRightX = -Math.cos(carYaw), cRightZ = Math.sin(carYaw);
+        let bestPen = 0, bestHit = null;
+
+        for (let ci = 0; ci < candIds.length; ci++) {
+          const seg = wallSegments[candIds[ci]];
+          // 決定有效推回法向（單面牆固定朝賽道內側；雙面分隔牆依車身所屬通道決定）
+          let nx = seg.nx, nz = seg.nz;
+          if (seg.twoSided) {
+            if (!inPitCorridor) { nx = -nx; nz = -nz; }
+          }
+
+          for (let hi = 0; hi < carHullPts.length; hi++) {
+            const lx = carHullPts[hi][0], lz = carHullPts[hi][1];
+            const rx = lx * cRightX + lz * cFwdX;
+            const rz = lx * cRightZ + lz * cFwdZ;
+            const px = carX + rx, pz = carZ + rz;
+
+            const uRaw = ((px - seg.x0) * seg.dx + (pz - seg.z0) * seg.dz) / seg.lenSq;
+            const u = uRaw < 0 ? 0 : (uRaw > 1 ? 1 : uRaw);
+            const qx = seg.x0 + u * seg.dx, qz = seg.z0 + u * seg.dz;
+            const vx = px - qx, vz = pz - qz;
+            const d2 = vx * vx + vz * vz;
+            if (d2 > 6.25) continue; // 離線段 > 2.5m 直接跳過
+
+            let pen = 0, hNx = nx, hNz = nz;
+            if (u > 0.001 && u < 0.999) {
+              const dNorm = vx * nx + vz * nz;
+              if (dNorm < cornerR && dNorm > -2.0) {
+                pen = cornerR - dNorm;
+              }
+            } else {
+              // 端點圓角防卡死（例如進站分隔牆尖端）
+              const dist = Math.sqrt(d2);
+              if (dist < cornerR && dist > 1e-5) {
+                pen = cornerR - dist;
+                hNx = vx / dist; hNz = vz / dist;
+              }
+            }
+            if (pen > bestPen) {
+              bestPen = pen;
+              bestHit = { rx, rz, nx: hNx, nz: hNz };
+            }
+          }
+        }
+
+        if (!bestHit) break;
+        hitWallThisStep = true;
+        const { rx, rz, nx, nz } = bestHit;
+        carX += nx * bestPen;
+        carZ += nz * bestPen;
+
+        // 2D 剛體接觸點速度與衝量（含旋轉力矩，斜撞會自然把車頭導正彈開，絕不陷進護欄！）
+        const vpx = carVx - turnRate * rz;
+        const vpz = carVz + turnRate * rx;
+        const vn = vpx * nx + vpz * nz;
+        if (vn < 0) {
+          const vImpact = -vn;
+          const rn = rx * nz - rz * nx;
+          const e = vImpact > 2.4 ? 0.18 : 0.0;
+          const j = -(1 + e) * vn / (1 / setup.mass + (rn * rn) / IzCol);
+          carVx += (j / setup.mass) * nx;
+          carVz += (j / setup.mass) * nz;
+          turnRate = Math.max(-3.8, Math.min(3.8, turnRate + (j * rn) / IzCol));
+
+          // 沿牆切向摩擦刮擦
+          const tx = -nz, tz = nx;
+          const vt = vpx * tx + vpz * tz;
+          const rt = rx * tz - rz * tx;
+          const jt = -vt * 0.14 / (1 / setup.mass + (rt * rt) / IzCol);
+          carVx += (jt / setup.mass) * tx;
+          carVz += (jt / setup.mass) * tz;
+          turnRate = Math.max(-3.8, Math.min(3.8, turnRate + (jt * rt) / IzCol));
+
+          if (vImpact > 3.8) {
+            crashFlash = Math.max(crashFlash, Math.min(1.0, vImpact / 15));
+            playCrashThud(Math.min(1, vImpact / 18));
+          }
+          if (vImpact > 14.0) {
+            manualAeroRequested = false; curAeroState = 'OFF';
+            crashMsgTimer = 2.6; crashBanner.style.display = 'block';
+          }
+        }
+      }
+
+      if (hitWallThisStep) {
+        const wallSpd = Math.hypot(carVx, carVz);
+        if (wallSpd > 8.0) {
+          const wallDrag = Math.max(0, 1 - 0.50 * dt);
+          carVx *= wallDrag;
+          carVz *= wallDrag;
+        }
+      }
+
+      // 更新賽道投影與路面高程（維修道通道用 pitLut，主賽道用 lutPos）
+      const proj = projectToTrack(carX, carZ, nearestIdx);
+      nearestIdx = proj.idx;
+      drvT = proj.t;
+      sampleTrack(drvT, curPos, curTan, curRight);
+      latOffset = (carX - curPos.x) * curRight.x + (carZ - curPos.z) * curRight.z;
+      if (inPitCorridor && pitLut) {
+        const pp2 = projectToPitLane(carX, carZ);
+        pitS = pp2.s; pitLat = pp2.lat; pitNearestIdx = pp2.idx;
+        carY = pp2.y;
+      } else {
+        carY = curPos.y;
+      }
+
+      if (crashMsgTimer > 0) {
+        crashMsgTimer -= dt;
+        if (crashMsgTimer <= 0) crashBanner.style.display = 'none';
+      }
+
+      // 13. 有效單圈與 S1 / S2 / S3 計時（過終點重置單圈 8.5 MJ 回收額度）
+      if (speedAbs > 1) { lapStarted = true; lapTime += dt; }
+
+      if (lapStarted) {
+        const [s1End, s2End] = sectorSplits;
+        if (prevT < s1End && drvT >= s1End && (drvT - prevT) < 0.2 && curLapSectors[0] === null) {
+          curLapSectors[0] = lapTime;
+          sectorDisplay[0] = makeSectorCell(curLapSectors[0], prevLapSectors[0]);
+          sectorDisplay[1] = { text: '--', state: 'none' };
+          sectorDisplay[2] = { text: '--', state: 'none' };
+          renderSectorHud(); pushTelemetry(true);
+        }
+        if (prevT < s2End && drvT >= s2End && (drvT - prevT) < 0.2 && curLapSectors[1] === null && curLapSectors[0] !== null) {
+          const s2Time = lapTime - curLapSectors[0];
+          curLapSectors[1] = s2Time;
+          sectorDisplay[1] = makeSectorCell(s2Time, prevLapSectors[1]);
+          renderSectorHud(); pushTelemetry(true);
+        }
+        if (prevT > 0.9 && drvT < 0.1) {
+          const validFullLap = curLapSectors[0] !== null && curLapSectors[1] !== null && lapTime > 65;
+          if (validFullLap) {
+            const s3Time = Math.max(0, lapTime - curLapSectors[0] - curLapSectors[1]);
+            curLapSectors[2] = s3Time;
+            sectorDisplay[2] = makeSectorCell(s3Time, prevLapSectors[2]);
+            lastLap = lapTime;
+            if (lapTime < bestLap) bestLap = lapTime;
+            prevLapSectors = [...curLapSectors];
+            renderSectorHud();
+          }
+          curLapSectors = [null, null, null];
+          lapTime = 0;
+          ersHarvestedLapJ = 0; // 新的一圈重置 8.5 MJ 回收額度
+          pushTelemetry(true);
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDelta = clock.getDelta();
+      const delta = Math.min(rawDelta, 0.05);
+
+      fpsAccum += rawDelta; frameCount++;
+      if (fpsAccum >= 0.25) {
+        const fps = Math.round(frameCount / fpsAccum);
+        fpsBox.textContent = `FPS: ${fps}`;
+        fpsBox.style.color = fps >= 50 ? '#58d68d' : (fps >= 30 ? '#f7b731' : '#ff5252');
+        fpsAccum = 0; frameCount = 0;
+      }
+
+      const brake = !!(keys['Space'] || phone.brake || mobInput.brake);
+      const autoThr = !!(mobInput.active && setup.autoGas && !brake && !pitMenuOpen);
+      const throttle = !!(keys['ShiftLeft'] || keys['ShiftRight'] || phone.gas || mobInput.gas || autoThr);
+
+      if (!paused) {
+        if (mode === 'drive') {
+          const steerLeft = !!(keys['ArrowLeft'] || keys['KeyA']);
+          const steerRight = !!(keys['ArrowRight'] || keys['KeyD']);
+          const keySteer = (steerRight ? 1 : 0) - (steerLeft ? 1 : 0);
+          const steerTarget = Math.max(-1, Math.min(1, keySteer + phone.steer + mobInput.gyroSteer));
+
+          const subSteps = 4;
+          const subDt = delta / subSteps;
+          for (let s = 0; s < subSteps; s++) {
+            stepFreeCarPhysics(subDt, throttle, brake, steerTarget);
+          }
+
+          brakeLightMat.color.setHex((brake || autoBrakeAmt > 0.1) ? 0xff1e1e : (ersClipping ? 0xef4444 : 0x440000));
+          pushTelemetry(false);
+
+          // 動態車體動畫：四輪滾動＋前輪轉向＋可動 Straight Mode 尾翼＋過彎微側傾／煞車點頭
+          wheelSpinAngle += (vLong / 0.36) * delta;
+          for (let wi = 0; wi < wheelMeshes.length; wi++) wheelMeshes[wi].rotation.x = wheelSpinAngle;
+          const visSteer = -curDeltaSteer * 1.15;
+          for (let fi = 0; fi < frontWheelPivots.length; fi++) frontWheelPivots[fi].rotation.y = visSteer;
+          const targetFlapRot = curAeroState === 'ACTIVE' ? -0.04 : -0.40;
+          rwFlap.rotation.x += (targetFlapRot - rwFlap.rotation.x) * Math.min(1, 14 * delta);
+          const targetBodyRoll = Math.max(-0.045, Math.min(0.045, curLatG * 0.011));
+          const targetBodyPitch = Math.max(-0.025, Math.min(0.025, -lastLongAccel * 0.0007));
+          carVisual.rotation.z += (targetBodyRoll - carVisual.rotation.z) * Math.min(1, 10 * delta);
+          carVisual.rotation.x += (targetBodyPitch - carVisual.rotation.x) * Math.min(1, 10 * delta);
+
+          // 即時方向盤中心點＋前輪抓地力負載條
+          const sgDot = document.getElementById('sg-dot');
+          const sgBar = document.getElementById('sg-grip-bar');
+          const sgTxt = document.getElementById('sg-grip-txt');
+          if (sgDot) {
+            sgDot.style.left = `${(50 + steerInput * 46).toFixed(1)}%`;
+            sgDot.style.background = Math.abs(steerInput) < 0.04 ? '#22c55e' : '#38bdf8';
+          }
+          if (sgBar && sgTxt) {
+            const gPct = Math.round(Math.min(100, curFrontGripRatio * 100));
+            sgBar.style.width = `${gPct}%`;
+            sgBar.style.background = gPct > 86 ? '#ef4444' : (gPct > 65 ? '#facc15' : '#22c55e');
+            sgTxt.textContent = `${gPct}%`;
+          }
+
+          // 即時引擎＋輪胎滑移＋路緣石音效
+          updateAudioFeedback(engineRpm, throttlePedal, curMaxSlipRatio, Math.hypot(carVx, carVz), surfaceState);
+
+          const fwdX = Math.sin(carYaw), fwdZ = Math.cos(carYaw);
+          const slopeTan = (inPitCorridor && pitLut && pitLut.tan[pitNearestIdx]) ? pitLut.tan[pitNearestIdx] : curTan;
+          const pitchSin = slopeTan.y * (fwdX * slopeTan.x + fwdZ * slopeTan.z);
+          carRoot.position.set(carX, carY + 0.03, carZ);
+          nextPos.set(carX + fwdX * 5, carY + 0.03 + pitchSin * 5, carZ + fwdZ * 5);
+          carRoot.lookAt(nextPos);
+
+          const spd = Math.hypot(carVx, carVz);
+          let targetDirX = fwdX, targetDirZ = fwdZ;
+          if (camView === 'tcam' && vLong > 10 && spd > 10) {
+            const velX = carVx / spd, velZ = carVz / spd;
+            targetDirX = fwdX * 0.95 + velX * 0.05;
+            targetDirZ = fwdZ * 0.95 + velZ * 0.05;
+          }
+          const desiredCamDir = new THREE.Vector3(targetDirX, pitchSin, targetDirZ).normalize();
+          if (!camReady) { smoothCamDir.copy(desiredCamDir); camReady = true; }
+          else smoothCamDir.lerp(desiredCamDir, 1 - Math.exp(-(camView === 'cockpit' ? 24 : 20) * delta)).normalize();
+
+          let shakeX = 0, shakeY = 0;
+          if (crashFlash > 0.01) {
+            crashFlash = Math.max(0, crashFlash - delta * 2.5);
+            crashVignette.style.boxShadow = `inset 0 0 90px rgba(225, 6, 0, ${(crashFlash * 0.75).toFixed(2)})`;
+            shakeX = (Math.random() - 0.5) * 0.45 * crashFlash;
+            shakeY = (Math.random() - 0.5) * 0.35 * crashFlash;
+          } else if (surfaceState === 'GRAVEL' && spd > 2) {
+            shakeX = (Math.random() - 0.5) * 0.14;
+            shakeY = (Math.random() - 0.5) * 0.16;
+          } else if (surfaceState === 'KERB' || surfaceState === 'RUN-OFF') {
+            shakeY = (Math.random() - 0.5) * (0.04 + setup.suspension * 0.005);
+          }
+
+          const targetFov = (camView === 'cockpit' ? 60 : 55) + Math.min(1, spd / FOV_REF_SPEED) * 14;
+          curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
+          if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
+
+          if (camView === 'tcam') {
+            camera.position.set(
+              carX - smoothCamDir.x * 8.4 + shakeX,
+              carY - smoothCamDir.y * 8.4 + 2.65 + shakeY,
+              carZ - smoothCamDir.z * 8.4
+            );
+            lookTarget.set(carX + smoothCamDir.x * 24, carY + smoothCamDir.y * 24 + 1.05, carZ + smoothCamDir.z * 24);
+          } else {
+            camera.position.set(
+              carX - fwdX * 0.15 + shakeX,
+              carY - pitchSin * 0.15 + 1.28 + shakeY,
+              carZ - fwdZ * 0.15
+            );
+            lookTarget.set(carX + fwdX * 26, carY + pitchSin * 26 + 0.96, carZ + fwdZ * 26);
+          }
+          camera.lookAt(lookTarget);
+          // 過彎輕微鏡頭傾角，強化速度與側向 G 力臨場感
+          const targetCamRoll = Math.max(-0.04, Math.min(0.04, -curLatG * 0.008));
+          camRollSmooth += (targetCamRoll - camRollSmooth) * (1 - Math.exp(-8 * delta));
+          camera.rotation.z += camRollSmooth;
+        } else if (mode === 'walk') {
+          const walkSpeed = throttle ? 0.05 : 0.015;
+          if (keys['KeyW'] || keys['ArrowUp']) walkT = (walkT + walkSpeed * delta) % 1;
+          if (keys['KeyS'] || keys['ArrowDown']) walkT = (walkT - walkSpeed * delta + 1) % 1;
+          sampleTrack(walkT, curPos, curTan, null);
+          if (!camReady) { smoothCamDir.copy(curTan); camReady = true; }
+          else smoothCamDir.lerp(curTan, 1 - Math.exp(-12 * delta)).normalize();
+          camera.position.set(curPos.x, curPos.y + 2.4, curPos.z);
+          lookTarget.set(curPos.x + smoothCamDir.x * 20, curPos.y + smoothCamDir.y * 20 + 2.1, curPos.z + smoothCamDir.z * 20);
+          camera.lookAt(lookTarget);
+        } else if (mode === 'car') {
+          const speedMps = sampleAutoSpeed(carT);
+          latestAccel = delta > 0.001 ? (speedMps - prevAutoSpeed) / delta : 0;
+          prevAutoSpeed = speedMps;
+          brakeLightMat.color.setHex(latestAccel < -4 ? 0xff1e1e : 0x440000);
+          curLatG = (sampleSignedKappa(carT) * speedMps * speedMps) / G;
+          curSlipDeg = 0;
+          const zoneOk = straightZones.length > 0 ? inStraightZone(carT) : (Math.abs(curLatG) < 1.8);
+          curAeroState = (setup.aeroMode !== 'off' && latestAccel >= -1.0 && speedMps > 45 && zoneOk && Math.abs(curLatG) < 2.4)
+            ? 'ACTIVE' : 'OFF';
+
+          carT = (carT + (speedMps * delta) / totalCurveLen) % 1;
+          sampleTrack(carT, curPos, curTan, null);
+          wheelSpinAngle += (speedMps / 0.36) * delta;
+          for (let wi = 0; wi < wheelMeshes.length; wi++) wheelMeshes[wi].rotation.x = wheelSpinAngle;
+          const agAudio = getAutoGearForSpeed(speedMps);
+          updateAudioFeedback(agAudio.rpm, latestAccel > 0 ? 0.9 : 0.0, 0, speedMps, 'TRACK');
+          rwFlap.rotation.x = curAeroState === 'ACTIVE' ? -0.04 : -0.40;
+          carRoot.position.set(curPos.x, curPos.y + 0.03, curPos.z);
+          nextPos.set(curPos.x + curTan.x * 5, curPos.y + curTan.y * 5 + 0.03, curPos.z + curTan.z * 5);
+          carRoot.lookAt(nextPos);
+
+          if (!camReady) { smoothCamDir.copy(curTan); camReady = true; }
+          else smoothCamDir.lerp(curTan, 1 - Math.exp(-(camView === 'cockpit' ? 16 : 9) * delta)).normalize();
+
+          const targetFov = (camView === 'cockpit' ? 60 : 55) + Math.min(1, speedMps / FOV_REF_SPEED) * 14;
+          curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
+          if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
+
+          if (camView === 'tcam') {
+            camera.position.set(curPos.x - smoothCamDir.x * 9.5, curPos.y - smoothCamDir.y * 9.5 + 3.0, curPos.z - smoothCamDir.z * 9.5);
+            lookTarget.set(curPos.x + smoothCamDir.x * 22, curPos.y + smoothCamDir.y * 22 + 1.2, curPos.z + smoothCamDir.z * 22);
+          } else {
+            camera.position.set(curPos.x - smoothCamDir.x * 0.2, curPos.y - smoothCamDir.y * 0.2 + 1.35, curPos.z - smoothCamDir.z * 0.2);
+            lookTarget.set(curPos.x + smoothCamDir.x * 25, curPos.y + smoothCamDir.y * 25 + 1.0, curPos.z + smoothCamDir.z * 25);
+          }
+          camera.lookAt(lookTarget);
+        } else {
+          controls.update();
+        }
+      } else if (mode === 'bird') {
+        controls.update();
+      }
+
+      hudAccum += rawDelta;
+      if (hudAccum >= 0.1) {
+        if (!paused && mode !== 'bird') {
+          if (mode === 'drive') refreshHud(drvT, vLong, lastLongAccel, throttle, brake, carX, carZ);
+          else if (mode === 'car') refreshHud(carT, prevAutoSpeed, latestAccel, false, false);
+          else refreshHud(walkT, 0, 0, false, false);
+        }
+        hudAccum = 0;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
