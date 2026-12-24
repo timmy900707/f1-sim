@@ -762,78 +762,132 @@ export function buildTrackData() {
     addTunnelPortal(iTunEnd,   'TAG Heuer · MONACO', '#0f172a', '#ffffff', '#ef4444');
 
     // =========================================================================
-    // 4. CASINO SQUARE (T4): Casino de Monte-Carlo + Hôtel de Paris + Fountain Garden
+    // 4. CASINO SQUARE (T4): Belle Époque Casino de Monte-Carlo + Hôtel de Paris + Fountain Garden
     // =========================================================================
     const casY = getElevation(0.260) - 0.5;
-    const creamMat = new THREE.MeshLambertMaterial({ map: createFacadeTex('#ebe1c8', '#334155', '#d6c7a1', 6, 8) });
-    const parisMat = new THREE.MeshLambertMaterial({ map: createFacadeTex('#f3ece0', '#1e293b', '#cbd5e1', 7, 10) });
-    const copperDomeMat = new THREE.MeshLambertMaterial({ color: 0x4d7c6f });
-    const slateDomeMat  = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-    const goldTrimMat   = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+    function createArchedPalaceTex(bgHex, archHex, trimHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = trimHex;
+      ctx.fillRect(0, 0, 256, 14); ctx.fillRect(0, 122, 256, 10); ctx.fillRect(0, 240, 256, 16);
+      for (let row = 0; row < 2; row++) {
+        const y0 = row === 0 ? 28 : 146;
+        for (let col = 0; col < 6; col++) {
+          const x0 = col * 42 + 8;
+          ctx.fillStyle = archHex;
+          ctx.beginPath();
+          ctx.arc(x0 + 13, y0 + 16, 13, Math.PI, 0);
+          ctx.lineTo(x0 + 26, y0 + 74);
+          ctx.lineTo(x0, y0 + 74);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = trimHex; ctx.lineWidth = 2; ctx.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
 
-    // Casino de Monte-Carlo (+205, -335) — classic Belle Epoque palace with twin towers & copper domes!
+    const creamMat      = new THREE.MeshLambertMaterial({ map: createArchedPalaceTex('#ede0c4', '#293548', '#c8b288') });
+    const sandstoneMat  = new THREE.MeshLambertMaterial({ color: 0xe8d9b8 });
+    const parisMat      = new THREE.MeshLambertMaterial({ map: createArchedPalaceTex('#f5f0e6', '#1e293b', '#94a3b8') });
+    const copperDomeMat = new THREE.MeshLambertMaterial({ color: 0x3b8a75 });
+    const slateDomeMat  = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+    const goldTrimMat   = new THREE.MeshLambertMaterial({ color: 0xeab308 });
+    const whiteMat      = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+
+    // Casino de Monte-Carlo (+205, -335) — sandstone palace, 4 classical portico columns, grand staircase, copper domes & gold spires!
     const casinoGrp = new THREE.Group();
+    const casBasePlinth = new THREE.Mesh(new THREE.BoxGeometry(50, 14, 30), sandstoneMat); casBasePlinth.position.y = -5; // grounded into hill
     const casMain = new THREE.Mesh(new THREE.BoxGeometry(46, 17, 26), creamMat); casMain.position.y = 8.5;
-    const casCenterDome = new THREE.Mesh(new THREE.SphereGeometry(8.5, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), copperDomeMat);
+    const casPortico = new THREE.Mesh(new THREE.BoxGeometry(20, 3.2, 6.5), sandstoneMat); casPortico.position.set(0, 11.2, 15.5);
+    const casPediment = new THREE.Mesh(new THREE.ConeGeometry(13, 4.5, 4), sandstoneMat); casPediment.position.set(0, 15.0, 15.5); casPediment.rotation.y = Math.PI / 4;
+    const casStairs = new THREE.Mesh(new THREE.BoxGeometry(18, 2.2, 5.0), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 })); casStairs.position.set(0, 1.1, 16.5);
+    [-7.5, -2.5, 2.5, 7.5].forEach((cx) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 9.6, 10), whiteMat);
+      col.position.set(cx, 5.2, 17.5);
+      casinoGrp.add(col);
+    });
+    const casCenterDome = new THREE.Mesh(new THREE.SphereGeometry(9.0, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), copperDomeMat);
     casCenterDome.position.set(0, 17, 0);
-    [-16, 16].forEach((tx) => {
-      const tw = new THREE.Mesh(new THREE.BoxGeometry(8, 22, 8), creamMat); tw.position.set(tx, 11, 10);
-      const dmCap = new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), copperDomeMat);
-      dmCap.position.set(tx, 22, 10);
-      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5.5, 6), goldTrimMat); spire.position.set(tx, 28, 10);
+    const casFinial = new THREE.Mesh(new THREE.ConeGeometry(1.1, 4.5, 8), goldTrimMat); casFinial.position.set(0, 27.5, 0);
+    [-17, 17].forEach((tx) => {
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(8.5, 23, 8.5), creamMat); tw.position.set(tx, 11.5, 10.5);
+      const dmCap = new THREE.Mesh(new THREE.SphereGeometry(4.6, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), copperDomeMat);
+      dmCap.position.set(tx, 23, 10.5);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.85, 6.0, 6), goldTrimMat); spire.position.set(tx, 29.5, 10.5);
       casinoGrp.add(tw, dmCap, spire);
     });
-    const casSign = new THREE.Mesh(new THREE.BoxGeometry(26, 2.6, 0.6), new THREE.MeshBasicMaterial({ map: createBannerTex('CASINO DE MONTE-CARLO', '#1c1917', '#fde047', '#b45309') }));
-    casSign.position.set(0, 14.5, 13.4);
-    casinoGrp.add(casMain, casCenterDome, casSign);
+    const casSign = new THREE.Mesh(new THREE.BoxGeometry(24, 2.4, 0.6), new THREE.MeshBasicMaterial({ map: createBannerTex('CASINO DE MONTE-CARLO', '#1c1917', '#fde047', '#b45309') }));
+    casSign.position.set(0, 11.2, 19.0);
+    casinoGrp.add(casBasePlinth, casMain, casPortico, casPediment, casStairs, casCenterDome, casFinial, casSign);
     casinoGrp.position.set(205, casY, -335);
     casinoGrp.rotation.y = -1.15;
     grp.add(casinoGrp);
 
-    // Hôtel de Paris (+182, -280) — French facade + 3 dark-slate domes + white terrace canopies
+    // Hôtel de Paris (+182, -280) — Parisian mansard roof, 3 ornate dark-slate domes, wrought-iron balconies & white café awnings
     const parisGrp = new THREE.Group();
-    const pBody = new THREE.Mesh(new THREE.BoxGeometry(34, 21, 20), parisMat); pBody.position.y = 10.5;
-    const pAwning = new THREE.Mesh(new THREE.BoxGeometry(32, 0.8, 5.5), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
-    pAwning.position.set(0, 5.2, 12.2); pAwning.rotation.x = 0.2;
+    const pPlinth = new THREE.Mesh(new THREE.BoxGeometry(36, 14, 22), parisMat); pPlinth.position.y = -5;
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(34, 19, 20), parisMat); pBody.position.y = 9.5;
+    const pMansard = new THREE.Mesh(new THREE.BoxGeometry(32.5, 4.2, 18.5), slateDomeMat); pMansard.position.y = 21.0;
+    const pAwning = new THREE.Mesh(new THREE.BoxGeometry(32, 0.65, 5.8), whiteMat);
+    pAwning.position.set(0, 4.8, 12.4); pAwning.rotation.x = 0.22;
     [-11, 0, 11].forEach((dx) => {
-      const pd = new THREE.Mesh(new THREE.SphereGeometry(4.8, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), slateDomeMat);
-      pd.position.set(dx, 21, 5);
-      parisGrp.add(pd);
+      const pd = new THREE.Mesh(new THREE.SphereGeometry(4.8, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), slateDomeMat);
+      pd.position.set(dx, 22.8, 4.5);
+      const pf = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.2, 6), goldTrimMat);
+      pf.position.set(dx, 28.4, 4.5);
+      parisGrp.add(pd, pf);
     });
-    parisGrp.add(pBody, pAwning);
+    parisGrp.add(pPlinth, pBody, pMansard, pAwning);
     parisGrp.position.set(182, casY, -280);
     parisGrp.rotation.y = -1.95;
     grp.add(parisGrp);
 
-    // Casino Circular Fountain Garden (+150, -312)
-    const lawn = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 14.2, 0.8, 24), new THREE.MeshLambertMaterial({ color: 0x228b22 }));
-    lawn.position.set(150, casY + 0.4, -312);
-    const fPool = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 0.95, 20), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
-    fPool.position.set(150, casY + 0.45, -312);
-    fountainJet = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5.2, 8), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.82 }));
-    fountainJet.position.set(150, casY + 3.2, -312);
-    grp.add(lawn, fPool, fountainJet);
+    // Casino Circular Fountain Garden (+150, -312) + Surrounding Palm Trees
+    const lawn = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 14.5, 1.2, 24), new THREE.MeshLambertMaterial({ color: 0x228b22 }));
+    lawn.position.set(150, casY + 0.5, -312);
+    const fRim = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.45, 8, 24), whiteMat);
+    fRim.rotation.x = Math.PI / 2; fRim.position.set(150, casY + 1.2, -312);
+    const fPool = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.5, 1.0, 20), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+    fPool.position.set(150, casY + 0.65, -312);
+    fountainJet = new THREE.Mesh(new THREE.ConeGeometry(1.4, 5.4, 8), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 }));
+    fountainJet.position.set(150, casY + 3.4, -312);
+    grp.add(lawn, fRim, fPool, fountainJet);
 
     // =========================================================================
-    // 5. FAIRMONT HOTEL, T6 HAIRPIN PALM PLANTER & T7 PINK BALCONY APARTMENT
+    // 5. FAIRMONT HOTEL (Stepped Cruise-Ship Resort + Rooftop Pool), T6 HAIRPIN PLANTER & T7 PINK APT
     // =========================================================================
-    // Fairmont Monte Carlo Hotel (+402, -412, terraced beige resort + iconic blue rooftop pool!)
+    // Fairmont Monte Carlo Hotel (+402, -412) — 3 stepped terraced decks grounded down to y=-6 coastal seawall!
     const fmY = getElevation(0.450) - 0.5;
     const fmGrp = new THREE.Group();
-    const fmMat = new THREE.MeshLambertMaterial({ map: createFacadeTex('#d6cec2', '#334155', '#e7e5e4', 8, 12) });
-    const fmBase = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 34), fmMat); fmBase.position.y = 12;
-    const fmPool = new THREE.Mesh(new THREE.PlaneGeometry(18, 9), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    const fmMat = new THREE.MeshLambertMaterial({ map: createFacadeTex('#e5dfd5', '#334155', '#f8fafc', 6, 12) });
+    const fmSeawall = new THREE.Mesh(new THREE.BoxGeometry(48, 18, 38), new THREE.MeshLambertMaterial({ color: 0x9ca3af }));
+    fmSeawall.position.y = -8.5; // solid coastal seawall down below water y=0!
+    const fmTier1 = new THREE.Mesh(new THREE.BoxGeometry(46, 9, 36), fmMat); fmTier1.position.y = 4.5;
+    const fmTier2 = new THREE.Mesh(new THREE.BoxGeometry(40, 8, 30), fmMat); fmTier2.position.y = 13.0;
+    const fmTier3 = new THREE.Mesh(new THREE.BoxGeometry(33, 7, 24), fmMat); fmTier3.position.y = 20.5;
+    const fmPool = new THREE.Mesh(new THREE.PlaneGeometry(18, 9.5), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     fmPool.rotation.x = -Math.PI / 2; fmPool.position.set(0, 24.15, 0);
-    const fmSign = new THREE.Mesh(new THREE.BoxGeometry(22, 3.0, 0.5), new THREE.MeshBasicMaterial({ map: createBannerTex('FAIRMONT MONTE CARLO', '#1c1917', '#f8fafc', '#d6d3d1') }));
-    fmSign.position.set(0, 21.5, 17.3);
-    fmGrp.add(fmBase, fmPool, fmSign);
+    // White poolside cabanas on Fairmont rooftop
+    [-11, 11].forEach((cx) => {
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.4, 7.5), whiteMat);
+      cab.position.set(cx, 25.2, 0);
+      fmGrp.add(cab);
+    });
+    const fmSign = new THREE.Mesh(new THREE.BoxGeometry(24, 3.0, 0.6), new THREE.MeshBasicMaterial({ map: createBannerTex('FAIRMONT MONTE CARLO', '#1c1917', '#f8fafc', '#d6d3d1') }));
+    fmSign.position.set(0, 22.0, 12.3);
+    fmGrp.add(fmSeawall, fmTier1, fmTier2, fmTier3, fmPool, fmSign);
     fmGrp.position.set(402, fmY, -412);
     fmGrp.rotation.y = -0.35;
     grp.add(fmGrp);
 
     // T6 Fairmont Hairpin Stone Planter + Palm Tree (+308, -424)
     const hpY = getElevation(0.366);
-    const planterBase = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.3, 1.2, 16), new THREE.MeshLambertMaterial({ color: 0xd6b892 }));
+    const planterBase = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.4, 1.4, 16), new THREE.MeshLambertMaterial({ color: 0xd6b892 }));
     planterBase.position.set(308, hpY + 0.6, -424);
     const planterBush = new THREE.Mesh(new THREE.DodecahedronGeometry(2.4, 0), new THREE.MeshLambertMaterial({ color: 0x166534 }));
     planterBush.position.set(308, hpY + 1.8, -424);
@@ -843,77 +897,96 @@ export function buildTrackData() {
     hpCrown.position.set(308, hpY + 7.2, -424);
     grp.add(planterBase, planterBush, hpTrunk, hpCrown);
 
-    // T7 Mirabeau Bas Iconic Pink-Wall Blue-Balcony Apartment (+330, -446)
+    // T7 Mirabeau Bas Iconic Pink-Wall Blue-Balcony Apartment (+330, -446, grounded into hill)
     const mbY = getElevation(0.393) - 1.0;
     const pinkMat = new THREE.MeshLambertMaterial({ map: createFacadeTex('#e7c4c0', '#334155', '#0284c7', 7, 6) });
-    const pinkBldg = new THREE.Mesh(new THREE.BoxGeometry(20, 24, 18), pinkMat);
-    pinkBldg.position.set(330, mbY + 12, -446); pinkBldg.rotation.y = 0.25;
+    const pinkBldg = new THREE.Mesh(new THREE.BoxGeometry(20, 34, 18), pinkMat);
+    pinkBldg.position.set(330, mbY + 7, -446); pinkBldg.rotation.y = 0.25;
     grp.add(pinkBldg);
 
     // =========================================================================
-    // 6. T1 SAINTE-DÉVOTE CHURCH + CANYON VIADUCT BRIDGE + BEAU RIVAGE PIRELLI GANTRY
+    // 6. T1 SAINTE-DÉVOTE CHURCH (Gable Cross + Belfry + Flag Flowerbeds) + CANYON VIADUCT
     // =========================================================================
     const sdY = getElevation(0.052) - 0.5;
     const chGrp = new THREE.Group();
     const chWall = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+    const chRoofMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+    const chPlinth = new THREE.Mesh(new THREE.BoxGeometry(18, 10, 20), chWall); chPlinth.position.y = -4;
     const chBody = new THREE.Mesh(new THREE.BoxGeometry(16, 13, 18), chWall); chBody.position.y = 6.5;
-    const chGable = new THREE.Mesh(new THREE.ConeGeometry(11.5, 6.5, 4), chWall); chGable.position.set(0, 16, 0); chGable.rotation.y = Math.PI / 4;
-    const chTower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 20, 4.2), chWall); chTower.position.set(7.5, 10, 6);
-    const chDome = new THREE.Mesh(new THREE.SphereGeometry(2.3, 10, 8), new THREE.MeshLambertMaterial({ color: 0xe7e5e4 })); chDome.position.set(7.5, 20.5, 6);
-    const chDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.2, 0.4), new THREE.MeshLambertMaterial({ color: 0x78350f })); chDoor.position.set(0, 2.6, 9.1);
-    const flwRed = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.0, 2.2), new THREE.MeshLambertMaterial({ color: 0xdc2626 })); flwRed.position.set(-4.8, 0.5, 10.2);
-    const flwWht = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.0, 2.2), new THREE.MeshLambertMaterial({ color: 0xf8fafc })); flwWht.position.set( 4.8, 0.5, 10.2);
-    chGrp.add(chBody, chGable, chTower, chDome, chDoor, flwRed, flwWht);
+    const chGable = new THREE.Mesh(new THREE.ConeGeometry(11.5, 6.5, 4), chRoofMat); chGable.position.set(0, 16, 0); chGable.rotation.y = Math.PI / 4;
+    const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 0.4), goldTrimMat); crossV.position.set(0, 19.8, 7.5);
+    const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.4, 0.4), goldTrimMat); crossH.position.set(0, 20.5, 7.5);
+    const roseWin = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.4, 14), new THREE.MeshLambertMaterial({ color: 0x1e3a8a }));
+    roseWin.rotation.x = Math.PI / 2; roseWin.position.set(0, 9.5, 9.1);
+    const chTower = new THREE.Mesh(new THREE.BoxGeometry(4.4, 21, 4.4), chWall); chTower.position.set(7.6, 10.5, 6);
+    const chDome = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), whiteMat); chDome.position.set(7.6, 21.4, 6);
+    const chDoor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 5.4, 0.4), new THREE.MeshLambertMaterial({ color: 0x78350f })); chDoor.position.set(0, 2.7, 9.1);
+    const flwRed = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.0, 2.4), new THREE.MeshLambertMaterial({ color: 0xdc2626 })); flwRed.position.set(-4.8, 0.5, 10.4);
+    const flwWht = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.0, 2.4), whiteMat); flwWht.position.set( 4.8, 0.5, 10.4);
+    chGrp.add(chPlinth, chBody, chGable, crossV, crossH, roseWin, chTower, chDome, chDoor, flwRed, flwWht);
     chGrp.position.set(-376, sdY, -55);
     chGrp.rotation.y = 0.65;
     grp.add(chGrp);
 
-    // Viaduct Stone Bridge spanning behind T1 canyon
-    const viaBridge = new THREE.Mesh(new THREE.BoxGeometry(85, 5.5, 11), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 }));
+    // Viaduct Stone Arch Bridge spanning behind T1 canyon
+    const viaBridge = new THREE.Mesh(new THREE.BoxGeometry(88, 5.5, 11), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 }));
     viaBridge.position.set(-385, sdY + 18, -32); viaBridge.rotation.y = 0.72;
     grp.add(viaBridge);
 
     // =========================================================================
-    // 7. RAINIER III SWIMMING POOL (PISCINE) + LA RASCASSE RED BALCONY + PRINCE'S PALACE ROCK
+    // 7. RAINIER III SWIMMING POOL + LA RASCASSE TERRACE + PRINCE'S PALACE FORTRESS
     // =========================================================================
-    // Rainier III Olympic Swimming Pool (-252, +235)
     const poolY = getElevation(0.765);
-    const poolDeck = new THREE.Mesh(new THREE.BoxGeometry(28, 1.2, 54), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-    poolDeck.position.set(-252, poolY - 0.4, 235); poolDeck.rotation.y = -0.14;
+    const poolDeck = new THREE.Mesh(new THREE.BoxGeometry(28, 3.0, 54), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
+    poolDeck.position.set(-252, poolY - 1.3, 235); poolDeck.rotation.y = -0.14;
     const poolWater = new THREE.Mesh(new THREE.PlaneGeometry(21, 46), new THREE.MeshBasicMaterial({ map: createPoolTex() }));
     poolWater.rotation.x = -Math.PI / 2; poolWater.rotation.z = 0.14;
     poolWater.position.set(-252, poolY + 0.26, 235);
-    const diveTower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 9.5, 4.5), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
-    diveTower.position.set(-254, poolY + 4.8, 260);
-    grp.add(poolDeck, poolWater, diveTower);
+    // 3-tier Olympic Diving Tower (3m / 5m / 10m platforms)
+    const diveStem = new THREE.Mesh(new THREE.BoxGeometry(3.2, 10.5, 3.2), whiteMat); diveStem.position.set(-254, poolY + 5.2, 260);
+    const plat3 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 5.0), whiteMat); plat3.position.set(-254, poolY + 3.6, 258.5);
+    const plat5 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 5.5), whiteMat); plat5.position.set(-254, poolY + 6.4, 258.2);
+    const plat10 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.40, 6.2), whiteMat); plat10.position.set(-254, poolY + 10.2, 257.8);
+    grp.add(poolDeck, poolWater, diveStem, plat3, plat5, plat10);
 
-    // La Rascasse Corner Restaurant (-225, +456) — terracotta roof + bright red "CASINO DE MONTE-CARLO" 2nd floor!
+    // La Rascasse Corner Restaurant (-225, +456) — ochre walls, red CASINO DE MONTE-CARLO balcony, white rooftop parasols!
     const rasY = getElevation(0.865);
     const rasGrp = new THREE.Group();
-    const rasBase = new THREE.Mesh(new THREE.BoxGeometry(19, 8.5, 16), new THREE.MeshLambertMaterial({ color: 0xd6c7b2 })); rasBase.position.y = 4.25;
+    const rasBase = new THREE.Mesh(new THREE.BoxGeometry(19, 9.5, 16), new THREE.MeshLambertMaterial({ color: 0xd6c7b2 })); rasBase.position.y = 3.8;
     const rasRedBand = new THREE.Mesh(
-      new THREE.BoxGeometry(20.4, 2.4, 17.4),
+      new THREE.BoxGeometry(20.6, 2.5, 17.6),
       new THREE.MeshBasicMaterial({ map: createBannerTex('CASINO DE MONTE-CARLO', '#b91c1c', '#ffffff', '#7f1d1d') })
     );
-    rasRedBand.position.y = 5.2;
-    const rasRoof = new THREE.Mesh(new THREE.ConeGeometry(13.5, 4.0, 4), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
-    rasRoof.position.y = 10.5; rasRoof.rotation.y = Math.PI / 4;
+    rasRedBand.position.y = 5.5;
+    const rasRoof = new THREE.Mesh(new THREE.ConeGeometry(13.5, 3.8, 4), new THREE.MeshLambertMaterial({ color: 0xb45309 }));
+    rasRoof.position.y = 10.4; rasRoof.rotation.y = Math.PI / 4;
+    // White terrace parasols on 2nd-floor deck
+    [-5.5, 0, 5.5].forEach((px) => {
+      const umb = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.0, 8), whiteMat);
+      umb.position.set(px, 8.6, 7.6);
+      rasGrp.add(umb);
+    });
     rasGrp.add(rasBase, rasRedBand, rasRoof);
     rasGrp.position.set(-225, rasY, 456);
     rasGrp.rotation.y = -0.35;
     grp.add(rasGrp);
 
-    // Le Rocher Cliff & Prince's Palace Fortress (-275, +615) towering south of Rascasse/Noghes
-    const cliff = new THREE.Mesh(new THREE.CylinderGeometry(72, 95, 52, 12), new THREE.MeshLambertMaterial({ color: 0x6b7280, flatShading: true }));
-    cliff.position.set(-275, 25, 615);
-    const palace = new THREE.Mesh(new THREE.BoxGeometry(58, 16, 32), creamMat);
-    palace.position.set(-275, 58, 615); palace.rotation.y = 0.2;
-    const palaceTower = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 11), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 }));
-    palaceTower.position.set(-252, 62, 608);
-    grp.add(cliff, palace, palaceTower);
+    // Le Rocher Cliff & Prince's Palace Fortress (-275, +615) + Monaco Red/White Flag
+    const cliff = new THREE.Mesh(new THREE.CylinderGeometry(72, 96, 56, 12), new THREE.MeshLambertMaterial({ color: 0x6b7280, flatShading: true }));
+    cliff.position.set(-275, 24, 615);
+    const fortWall = new THREE.Mesh(new THREE.BoxGeometry(74, 14, 44), new THREE.MeshLambertMaterial({ color: 0x9ca3af }));
+    fortWall.position.set(-275, 52, 615); fortWall.rotation.y = 0.2;
+    const palace = new THREE.Mesh(new THREE.BoxGeometry(58, 16, 30), creamMat);
+    palace.position.set(-275, 62, 615); palace.rotation.y = 0.2;
+    const palaceTower = new THREE.Mesh(new THREE.BoxGeometry(11, 26, 11), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 }));
+    palaceTower.position.set(-250, 66, 608);
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 12, 6), whiteMat); flagPole.position.set(-250, 84, 608);
+    const flagRed = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.8, 0.2), new THREE.MeshBasicMaterial({ color: 0xdc2626 })); flagRed.position.set(-247.2, 88.8, 608);
+    const flagWht = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.8, 0.2), new THREE.MeshBasicMaterial({ color: 0xffffff })); flagWht.position.set(-247.2, 87.0, 608);
+    grp.add(cliff, fortWall, palace, palaceTower, flagPole, flagRed, flagWht);
 
     // =========================================================================
-    // 8. ICONIC OVERHEAD SPONSOR GANTRIES (Green ROLEX on S/F + Yellow PIRELLI on Beau Rivage + Red CASINO at Piscine)
+    // 8. ICONIC OVERHEAD SPONSOR GANTRIES (ROLEX, PIRELLI, CASINO DE MONTE-CARLO)
     // =========================================================================
     const gantriesSpec = [
       { t: 0.960, text: 'ROLEX · MONACO', bg: '#065f46', fg: '#facc15', acc: '#047857' },
@@ -945,24 +1018,18 @@ export function buildTrackData() {
     });
 
     // =========================================================================
-    // 9. MEDITERRANEAN PINE TREE BELT (Boulevard Albert 1er divider) + TERRACED MONACO CITYSCAPE
+    // 9. BOULEVARD PINE BELT + DENSE 240+ INSTANCED MEDITERRANEAN CITYSCAPE (Zero Sea Float, 60 FPS!)
     // =========================================================================
-    // Lush green Mediterranean stone pines along Boulevard Albert 1er right side (separating S/F from Pit Building & K stands!)
+    // Only keep the authentic Boulevard Albert 1er tree belt separating S/F straight from Pit Building & K stands
     const treeSpots = [];
-    for (let tv = 0.905; tv <= 1.025; tv += 0.008) {
+    for (let tv = 0.905; tv <= 1.022; tv += 0.008) {
       const tw = tv % 1.0;
       const idx = Math.floor(tw * lutSize) % lutSize;
       const p = lutPos[idx], r = lutRight[idx];
-      treeSpots.push([p.x + r.x * 8.2, p.y, p.z + r.z * 8.2, 1.15]);
+      treeSpots.push([p.x + r.x * 8.2, p.y, p.z + r.z * 8.2, 1.12]);
     }
-    // Additional trees along Beau Rivage & Hairpin gardens
-    for (let tv = 0.08; tv <= 0.21; tv += 0.018) {
-      const idx = Math.floor(tv * lutSize) % lutSize;
-      const p = lutPos[idx], r = lutRight[idx];
-      treeSpots.push([p.x + r.x * 9.5, p.y, p.z + r.z * 9.5, 1.0]);
-    }
-    const tTrunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.45, 5.2, 5), new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), treeSpots.length);
-    const tCrownIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.6, 1), new THREE.MeshLambertMaterial({ color: 0x2e6f30 }), treeSpots.length);
+    const tTrunkIM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.30, 0.42, 5.2, 5), new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), treeSpots.length);
+    const tCrownIM = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(3.4, 1), new THREE.MeshLambertMaterial({ color: 0x2e6f30 }), treeSpots.length);
     treeSpots.forEach(([tx, ty, tz, sc], i) => {
       dm.rotation.set(0, i * 0.9, 0); dm.scale.set(sc, sc, sc);
       dm.position.set(tx, ty + 2.5 * sc, tz); dm.updateMatrix(); tTrunkIM.setMatrixAt(i, dm.matrix);
@@ -971,36 +1038,85 @@ export function buildTrackData() {
     });
     grp.add(tTrunkIM, tCrownIM);
 
-    // Terraced Monaco Hillside Apartments & Towers (verified > 24m clear of all track segments!)
+    // Dense InstancedMesh Mediterranean Cityscape (4 facade groups + terracotta roofs = only 5 Draw Calls total!)
     const bldgMats = [
-      new THREE.MeshLambertMaterial({ map: createFacadeTex('#f3e5c8', '#334155', '#d97706', 8, 6) }),
-      new THREE.MeshLambertMaterial({ map: createFacadeTex('#ebd4c8', '#1e293b', '#0284c7', 9, 6) }),
-      new THREE.MeshLambertMaterial({ map: createFacadeTex('#e2e8f0', '#334155', '#94a3b8', 10, 7) }),
-      new THREE.MeshLambertMaterial({ map: createFacadeTex('#f5d0b5', '#1e293b', '#ea580c', 7, 5) })
+      new THREE.MeshLambertMaterial({ map: createFacadeTex('#f3e5c8', '#334155', '#d97706', 8, 6) }), // Warm Ochre
+      new THREE.MeshLambertMaterial({ map: createFacadeTex('#ebd4c8', '#1e293b', '#0284c7', 9, 6) }), // Riviera Rose/Blue
+      new THREE.MeshLambertMaterial({ map: createFacadeTex('#e2e8f0', '#334155', '#94a3b8', 10, 7) }), // Modern White Tower
+      new THREE.MeshLambertMaterial({ map: createFacadeTex('#f5d0b5', '#1e293b', '#c2410c', 7, 5) })  // Terracotta Peach
     ];
-    const cityBlocks = [
-      // Left side of Boulevard Albert 1er (tall orange/blue balcony apartments from photo!)
-      [-412,  340, 26, 48, 42, 18, 0.15, 1], [-422,  265, 26, 54, 44, 18, 0.15, 3],
-      [-430,  190, 28, 52, 44, 18, 0.12, 0], [-434,  115, 28, 56, 46, 18, 0.08, 1],
-      [-430,   40, 28, 46, 42, 18, 0.05, 2], [-465,  240, 34, 68, 52, 34, 0.12, 2],
-      [-470,  110, 34, 72, 54, 34, 0.10, 0], [-465,  -10, 32, 62, 48, 34, 0.08, 3],
-      // Terraced hillside behind Sainte-Devote, Beau Rivage & Massenet!
-      [-310, -105, 34, 44, 28, 28, 0.25, 0], [-235, -135, 38, 48, 30, 32, 0.25, 1],
-      [-155, -170, 38, 52, 30, 38, 0.25, 2], [ -75, -205, 40, 56, 32, 44, 0.22, 3],
-      [   5, -245, 38, 60, 32, 48, 0.20, 0], [  75, -285, 34, 48, 28, 50, 0.20, 1],
-      [-260, -210, 42, 68, 34, 52, 0.25, 2], [-165, -260, 44, 76, 36, 58, 0.25, 0],
-      [ -65, -315, 42, 82, 36, 62, 0.22, 1], [  35, -370, 40, 74, 34, 60, 0.20, 2],
-      // Hillside above Casino Square & Mirabeau
-      [ 115, -455, 42, 66, 34, 56, 0.35, 0], [ 195, -535, 46, 72, 36, 54, 0.30, 2],
-      [ 285, -575, 42, 64, 34, 48, 0.20, 1], [ 375, -560, 40, 58, 32, 42, 0.15, 3],
-      [ 465, -490, 38, 52, 34, 28, 0.10, 2], [ 460, -340, 34, 46, 34, 22, 0.05, 0]
+    const roofCapMat = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+
+    const keepoutZones = [
+      [-376, -55, 28], [205, -335, 38], [182, -280, 28], [150, -312, 24],
+      [402, -412, 36], [308, -424, 16], [330, -446, 20], [-252, 235, 36],
+      [-225, 456, 22], [-275, 615, 78]
     ];
-    cityBlocks.forEach(([bx, bz, bw, bh, bd, byBase, rot, mi]) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bldgMats[mi % bldgMats.length]);
-      m.position.set(bx, byBase + bh * 0.5 - 12, bz);
-      m.rotation.y = rot;
-      grp.add(m);
+
+    const buckets = [[], [], [], []];
+    const allRoofs = [];
+    let cSeed = 12345;
+    const cRand = () => { cSeed = (cSeed * 1664525 + 1013904223) % 4294967296; return cSeed / 4294967296; };
+
+    for (let bx = -640; bx <= 420; bx += 42) {
+      for (let bz = -660; bz <= 600; bz += 42) {
+        const jx = bx + (cRand() - 0.5) * 14;
+        const jz = bz + (cRand() - 0.5) * 14;
+        // Strictly on LAND (check center + seaward corners so ZERO building ever touches or floats over the sea!)
+        if (getSeaWeight(jx, jz) > 0 || getSeaWeight(jx + 18, jz + 18) > 0 || getSeaWeight(jx + 18, jz) > 0 || getSeaWeight(jx, jz + 18) > 0) {
+          continue;
+        }
+        // Check distance to track (must be >= 24m clear of all track segments!)
+        let minD2 = Infinity, nearY = 10;
+        for (let ci = 0; ci < terrainCoarse.length; ci++) {
+          const cp = terrainCoarse[ci];
+          const d2 = (jx - cp.x) * (jx - cp.x) + (jz - cp.z) * (jz - cp.z);
+          if (d2 < minD2) { minD2 = d2; nearY = cp.y; }
+        }
+        const md = Math.sqrt(minD2);
+        if (md < 24.5 || md > 360) continue;
+
+        // Avoid overlapping iconic hero landmarks
+        let hitLm = false;
+        for (let li = 0; li < keepoutZones.length; li++) {
+          const lz = keepoutZones[li];
+          if (Math.hypot(jx - lz[0], jz - lz[1]) < lz[2] + 14) { hitLm = true; break; }
+        }
+        if (hitLm) continue;
+
+        const bw = 20 + cRand() * 14;
+        const bd = 18 + cRand() * 14;
+        const bh = 24 + cRand() * 46;
+        const rot = (cRand() - 0.5) * 0.45;
+        const groundY = evalTerrainHeight(jx, jz, { y: nearY, clear: 20 }, md).y;
+        // Anchor bottom 14m below hillside terrain so buildings NEVER float on steep slopes!
+        const totalH = bh + 14;
+        const cy = groundY - 14 + totalH * 0.5;
+        const topY = groundY + bh;
+        const bi = Math.floor(cRand() * 4) % 4;
+        buckets[bi].push([jx, cy, jz, bw, totalH, bd, rot]);
+        allRoofs.push([jx, topY + 0.9, jz, bw + 0.6, 1.8, bd + 0.6, rot]);
+      }
+    }
+
+    const unitBox = new THREE.BoxGeometry(1, 1, 1);
+    buckets.forEach((arr, bi) => {
+      if (arr.length === 0) return;
+      const im = new THREE.InstancedMesh(unitBox, bldgMats[bi], arr.length);
+      arr.forEach(([x, y, z, w, h, d, rot], idx) => {
+        dm.position.set(x, y, z); dm.rotation.set(0, rot, 0); dm.scale.set(w, h, d); dm.updateMatrix();
+        im.setMatrixAt(idx, dm.matrix);
+      });
+      grp.add(im);
     });
+    if (allRoofs.length > 0) {
+      const rIM = new THREE.InstancedMesh(unitBox, roofCapMat, allRoofs.length);
+      allRoofs.forEach(([x, y, z, w, h, d, rot], idx) => {
+        dm.position.set(x, y, z); dm.rotation.set(0, rot, 0); dm.scale.set(w, h, d); dm.updateMatrix();
+        rIM.setMatrixAt(idx, dm.matrix);
+      });
+      grp.add(rIM);
+    }
 
     scene.add(grp);
   }
@@ -1012,37 +1128,61 @@ export function buildTrackData() {
     }
   }
 
-  // Coastal Monaco terrain: Port Hercule & Mediterranean Sea sink cleanly to y = -6.5m seabed while inland mountains rise behind the city!
-  function evalTerrainHeight(x, z, nearest, dist) {
-    let seaW = 0;
-    if (x >= -255) {
-      let zNorth;
-      if (x < -20) zNorth = 10 + (x + 255) * (-40 / 235);
-      else if (x < 170) zNorth = -30 + (x + 20) * (-70 / 190);
-      else if (x < 365) zNorth = -100 + (x - 170) * (-250 / 195);
-      else zNorth = -350 - (x - 365) * 1.6;
-      const dNorth = z - zNorth;
-      const dWest = x - (-255);
-      const dRocher = (x < -60) ? (500 - z) : 999;
-      const dIn = Math.min(dNorth, dWest, dRocher);
-      if (dIn > 0) seaW = Math.min(1, dIn / 30);
-    }
-    if (seaW > 0.01) {
-      const baseH = nearest.y - 2.4;
-      return { y: baseH * (1 - seaW) + (-6.5) * seaW, dist, clear: nearest.clear };
-    }
-    if (dist <= nearest.clear) return { y: nearest.y - 2.4, dist, clear: nearest.clear };
-    const blend = Math.min(1, (dist - nearest.clear) / 95);
-    const smooth = blend * blend * (3 - 2 * blend);
-    const wave =
-      Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * trackConfig.terrain.waveAmp1 +
-      Math.sin((x + z) * 0.0085) * trackConfig.terrain.waveAmp2 +
-      Math.cos(x * 0.015 - z * 0.012) * trackConfig.terrain.waveAmp3;
-    const mountainBoost = Math.max(0, Math.min(65, (-x - 360) * 0.12 + (-z - 250) * 0.14));
-    return { y: (nearest.y - 2.4) + smooth * (trackConfig.terrain.baseRise + mountainBoost + wave), dist, clear: nearest.clear };
+  // Precompute coarse track list for zero-poke switchback terrain clamping (Mirabeau Haute vs Hairpin / Tabac vs Sainte-Devote)
+  const terrainCoarse = [];
+  for (let k = 0; k < lutSize; k += 10) {
+    terrainCoarse.push({ x: lutPos[k].x, y: lutPos[k].y, z: lutPos[k].z });
   }
 
-  return {
+  function getSeaWeight(x, z) {
+    if (x < -255) return 0;
+    let zNorth;
+    if (x < -20) zNorth = 10 + (x + 255) * (-40 / 235);
+    else if (x < 170) zNorth = -30 + (x + 20) * (-70 / 190);
+    else if (x < 365) zNorth = -100 + (x - 170) * (-250 / 195);
+    else zNorth = -350 - (x - 365) * 1.6;
+    const dNorth = z - zNorth;
+    const dWest = x - (-255);
+    const dRocher = (x < -60) ? (500 - z) : 999;
+    const dIn = Math.min(dNorth, dWest, dRocher);
+    return dIn <= 0 ? 0 : Math.min(1, dIn / 30);
+  }
+
+  // Coastal Monaco terrain: NEVER pokes through lower switchback roads & smoothly sinks Port Hercule into seabed
+  function evalTerrainHeight(x, z, nearest, dist) {
+    const seaW = getSeaWeight(x, z);
+    // Find MINIMUM track height within 48m so terrain triangles NEVER bridge over lower roads (e.g., Mirabeau Bas)!
+    let minNearY = nearest.y;
+    let hasNear = false;
+    for (let i = 0; i < terrainCoarse.length; i++) {
+      const cp = terrainCoarse[i];
+      const dx = x - cp.x, dz = z - cp.z;
+      if (dx * dx + dz * dz < 2304) { // 48m^2
+        if (!hasNear || cp.y < minNearY) { minNearY = cp.y; hasNear = true; }
+      }
+    }
+
+    if (seaW > 0.01) {
+      return { y: (minNearY - 3.0) * (1 - seaW) + (-6.5) * seaW, dist, clear: nearest.clear };
+    }
+    if (dist <= 22.0) {
+      return { y: minNearY - 3.0, dist, clear: nearest.clear };
+    }
+    const blend = Math.min(1, (dist - 22.0) / 95);
+    const smooth = blend * blend * (3 - 2 * blend);
+    const wave =
+      Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * 12 +
+      Math.sin((x + z) * 0.0085) * 6;
+    const mountainBoost = Math.max(0, Math.min(65, (-x - 360) * 0.12 + (-z - 250) * 0.14));
+    let yVal = (minNearY - 3.0) + smooth * (26 + mountainBoost + wave);
+    if (hasNear) {
+      const capBlend = Math.max(0, Math.min(1, (dist - 22.0) / 26.0));
+      yVal = Math.min(yVal, (minNearY - 2.6) + capBlend * 24.0);
+    }
+    return { y: yVal, dist, clear: nearest.clear };
+  }
+
+    return {
     config: trackConfig,
     pitLanePts,
     pitLut,

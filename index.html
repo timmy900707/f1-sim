@@ -1357,19 +1357,20 @@
       c.width = 512; c.height = 128;
       const ctx = c.getContext('2d');
       if (theme.isStreet) {
-        // 拉斯維加斯街道賽 2,000-lux 夜燈下明亮 FIA 混凝土護牆＋高對比招牌看板
+        const isMon = (config.id === 'monaco');
         ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 512, 128);
-        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 6, 168, 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('LAS VEGAS', 84, 48);
-        ctx.fillStyle = '#059669'; ctx.fillRect(172, 6, 168, 66);
-        ctx.fillStyle = '#ffffff'; ctx.fillText('HEINEKEN', 256, 48);
+        ctx.fillStyle = isMon ? '#b91c1c' : '#dc2626'; ctx.fillRect(0, 6, 168, 66);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 27px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(isMon ? 'MONACO GP' : 'LAS VEGAS', 84, 48);
+        ctx.fillStyle = isMon ? '#065f46' : '#059669'; ctx.fillRect(172, 6, 168, 66);
+        ctx.fillStyle = isMon ? '#facc15' : '#ffffff'; ctx.fillText(isMon ? 'ROLEX' : 'HEINEKEN', 256, 48);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(344, 6, 168, 66);
-        ctx.fillStyle = '#fde047'; ctx.fillText('PIRELLI', 428, 48);
-        // 底部明亮 FIA 淺灰混凝土防撞基座（夜間邊界更清晰好抓極限）
+        ctx.fillStyle = isMon ? '#f8fafc' : '#fde047'; ctx.fillText(isMon ? 'TAG HEUER' : 'PIRELLI', 428, 48);
+        // 底部金屬防撞護欄（Armco）或混凝土防撞基座
         ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 74, 512, 54);
-        ctx.fillStyle = '#64748b'; ctx.fillRect(0, 114, 512, 14);
-        ctx.fillStyle = 'rgba(15,23,42,0.22)';
+        ctx.fillStyle = '#64748b'; ctx.fillRect(0, 96, 512, 8);
+        ctx.fillStyle = '#475569'; ctx.fillRect(0, 114, 512, 14);
+        ctx.fillStyle = 'rgba(15,23,42,0.20)';
         for (let x = 0; x < 512; x += 64) ctx.fillRect(x, 74, 3, 54);
       } else {
         // 直道賽道護欄：金屬底座＋簡約 F1 場邊看板色塊
