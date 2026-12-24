@@ -2059,12 +2059,13 @@
       const fencePos = [], fenceUv = [], fenceIdx = [];
       let accumDist = 0;
 
+      const uDir = sideSign > 0 ? -1 : 1; // 右側護欄水平翻轉 UV，讓 ROLEX / MONACO GP / LAS VEGAS 兩側都正向顯示不鏡像
       const pushQuad = (posArr, uvArr, idxArr, p0, r0, off0, u0, p1, r1, off1, u1, yBot, yTop) => {
         const base = posArr.length / 3;
         const x0 = p0.x + r0.x * off0, z0 = p0.z + r0.z * off0;
         const x1 = p1.x + r1.x * off1, z1 = p1.z + r1.z * off1;
         posArr.push(x0, p0.y + yBot, z0, x0, p0.y + yTop, z0, x1, p1.y + yBot, z1, x1, p1.y + yTop, z1);
-        uvArr.push(u0, 0, u0, 1, u1, 0, u1, 1);
+        uvArr.push(u0 * uDir, 0, u0 * uDir, 1, u1 * uDir, 0, u1 * uDir, 1);
         idxArr.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
       };
 
