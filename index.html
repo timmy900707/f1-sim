@@ -471,6 +471,7 @@
         <select id="sel-track" style="flex:1; font-weight:700;">
           <option value="spa">🇧🇪 Spa-Francorchamps (白天)</option>
           <option value="lasvegas">🇺🇸 Las Vegas Strip (街道夜賽)</option>
+          <option value="monaco">🇲🇨 Circuit de Monaco (海港＋隧道)</option>
         </select>
       </div>
 
@@ -701,7 +702,8 @@
 
     const TRACK_REGISTRY = {
       spa: './spa.js',
-      lasvegas: './lasvegas.js'
+      lasvegas: './lasvegas.js',
+      monaco: './monaco.js'
     };
     const TRACK_PRESETS = {
       spa: {
@@ -713,6 +715,11 @@
         title: '🇺🇸 Las Vegas Strip 推薦調校',
         frontWing: 2.0, rearWing: 2.0, suspension: 4, brakeBias: 0.58, mu: 2.00, tireName: 'C5 最軟',
         note: '低風阻衝 The Strip 350+ km/h，略軟懸吊＋最軟胎抓街道低速彎'
+      },
+      monaco: {
+        title: '🇲🇨 Circuit de Monaco 推薦調校',
+        frontWing: 9.5, rearWing: 9.5, suspension: 3, brakeBias: 0.58, mu: 2.00, tireName: 'C5 最軟',
+        note: '滿尾翼最大化低速機械與空力抓地、軟懸吊吃路緣石，2026 無 STR 區'
       }
     };
     const TRACK_STORAGE_KEY = 'f1_sim_p2_track_id';
@@ -941,7 +948,7 @@
 
     function solveLapTelemetry(logToConsole = true) {
       const aero = getAeroParams(false);
-      const hasZones = straightZones.length > 0;
+      const hasZones = Array.isArray(config.straightZones);
 
       for (let k = 0; k < lutSize; k++) {
         const kappa = Math.abs(lutSignedKappa[k]);
@@ -1153,6 +1160,9 @@
         if (d2 < minD2) { minD2 = d2; nearest = p; }
       }
       const dist = Math.sqrt(minD2);
+      if (typeof track.evalTerrainHeight === 'function') {
+        return track.evalTerrainHeight(x, z, nearest, dist);
+      }
       if (dist <= nearest.clear) return { y: nearest.y - 2.4, dist, clear: nearest.clear };
 
       const blend = Math.min(1, (dist - nearest.clear) / 85);
@@ -1584,7 +1594,11 @@
 
       // 精準量測 t=0 處維修道分隔牆（pit wall）的橫向距離，讓該側立柱直接與分隔牆合體
       let pitDividerDist = null;
-      if (pitCfg && pitLut && pitLut.size > 1) {
+      const pitOpenAtStart = !!(pitCfg && (
+        inWrappedRange(0, pitCfg.entryOpenStartT, pitCfg.entryOpenEndT) ||
+        inWrappedRange(0, pitCfg.exitOpenStartT, pitCfg.exitOpenEndT)
+      ));
+      if (pitOpenAtStart && pitLut && pitLut.size > 1) {
         let bestI = 0, bestD2 = Infinity;
         for (let i = 0; i < pitLut.size; i++) {
           const pp = pitLut.pos[i];
@@ -2243,14 +2257,15 @@
       const wallTex = createPitWallTexture();
 
       const pitSide = pitCfg.side || 1;
+      const bldgWallSide = (config.pitBuilding && config.pitBuilding.side) ? config.pitBuilding.side : pitSide;
       const buildStripWall = (sStart, sEnd, isOuterWall, withFence) => {
         const i0 = Math.max(0, Math.floor(sStart * (N - 1)));
         const i1 = Math.min(N - 1, Math.ceil(sEnd * (N - 1)));
         const wPos = [], wUv = [], wIdx = [];
         const fPos = [], fUv = [], fIdx = [];
         let dist = 0;
-        // 決定此牆位於維修道的右側(+1)還是左側(-1)
-        const wallSide = isOuterWall ? pitSide : -pitSide;
+        // 決定此牆位於維修道的右側(+1)還是左側(-1)（有建物開口側對齊 pitBuilding.side）
+        const wallSide = isOuterWall ? bldgWallSide : -bldgWallSide;
 
         let prevWx = 0, prevWz = 0;
         for (let i = i0; i <= i1; i++) {
@@ -2435,6 +2450,7 @@
       glassBand.position.set(s * (frontDist - 0.1), isVegas ? 8.4 : 7.2, 0);
       pitGroup.add(bldg, roofTrim, glassBand);
 
+      const isMonaco = pb.style === 'monaco';
       if (isVegas) {
         // 3 層樓發光 VIP 玻璃帶＋頂樓露台＋拉斯維加斯標誌性發光 F1 屋頂
         const glassBand3 = new THREE.Mesh(
@@ -2448,6 +2464,23 @@
         );
         f1Roof.position.set(s * centerDist, bldgH + 1.1, -pb.length * 0.16);
         pitGroup.add(glassBand3, f1Roof);
+      } else if (isMonaco) {
+        // 摩納哥經典兩層 P 房：白頂＋二樓黃色 DHL 看板帶＋每隊獨立鮮紅遮陽棚！
+        bldg.material.color.setHex(0xe2e8f0);
+        roofTrim.material.color.setHex(0xf8fafc);
+        const dhlBand = new THREE.Mesh(
+          new THREE.BoxGeometry(0.36, 1.45, pb.length - 4),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        dhlBand.position.set(s * (frontDist - 0.16), 5.6, 0);
+        pitGroup.add(dhlBand);
+        const awnMat = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+        for (let a = 0; a < 10; a++) {
+          const zA = -pb.length * 0.44 + (a / 9) * pb.length * 0.88;
+          const awn = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.28, 10.5), awnMat);
+          awn.position.set(s * (frontDist + 0.6), bldgH + 0.65, zA);
+          pitGroup.add(awn);
+        }
       }
 
       const numGarages = pb.garages || 11;
@@ -3573,7 +3606,9 @@
 
     function teleportToPitEntry() {
       if (!pitCfg) return;
-      const targetT = (((pitCfg.entryMergeT ? pitCfg.entryMergeT[0] - 0.0015 : 0.9515) % 1) + 1) % 1;
+      const targetT = (typeof pitCfg.pitEntrySpawnT === 'number')
+        ? pitCfg.pitEntrySpawnT
+        : ((((pitCfg.entryMergeT ? pitCfg.entryMergeT[0] - 0.0015 : 0.9515) % 1) + 1) % 1);
       drvT = targetT;
       sampleTrack(targetT, curPos, curTan, curRight);
       const spawnLat = Math.min(4.6, kerbStart - 1.3) * pitCfg.side;
@@ -3934,7 +3969,7 @@
       const vEff = Math.max(speedAbs, 4.0);
       const ackermann = Math.atan((WHEELBASE * aLatMax) / (vEff * vEff));
       const peakSlip = 0.095 + 0.055 / (1 + Math.pow(speedAbs / 32, 2));
-      const maxSteerAngle = Math.min(0.55, ackermann + peakSlip);
+      const maxSteerAngle = Math.min(0.64, ackermann + peakSlip);
       return { deltaSteer: steerShaped * maxSteerAngle, aLatMax };
     }
 
@@ -4110,7 +4145,7 @@
       const effThrottle = autoBrakeAmt > 0.25 ? throttlePedal * 0.15 : throttlePedal;
 
       // 5. 2026 Straight Mode 判定
-      const zoneAllowed = straightZones.length > 0 ? inStraightZone(drvT) : (Math.abs(curLatG) < 1.8);
+      const zoneAllowed = Array.isArray(config.straightZones) ? inStraightZone(drvT) : (Math.abs(curLatG) < 1.8);
       const canActivateAero = effBrake < 0.15 && zoneAllowed && vLong > 30 &&
         headingAlign > 0.85 && (surfaceState === 'TRACK' || surfaceState === 'KERB');
 
@@ -4651,7 +4686,7 @@
           brakeLightMat.color.setHex(latestAccel < -4 ? 0xff1e1e : 0x440000);
           curLatG = (sampleSignedKappa(carT) * speedMps * speedMps) / G;
           curSlipDeg = 0;
-          const zoneOk = straightZones.length > 0 ? inStraightZone(carT) : (Math.abs(curLatG) < 1.8);
+          const zoneOk = Array.isArray(config.straightZones) ? inStraightZone(carT) : (Math.abs(curLatG) < 1.8);
           curAeroState = (setup.aeroMode !== 'off' && latestAccel >= -1.0 && speedMps > 45 && zoneOk && Math.abs(curLatG) < 2.4)
             ? 'ACTIVE' : 'OFF';
 
