@@ -118,9 +118,9 @@ const trackConfig = {
     asphaltColor: '#3d434e',
     kerbA: '#dc2626',
     kerbB: '#f8fafc',
-    grassColor: 0x5c665c,
-    forestColor: 0x3f6236,
-    ridgeColor: 0x948c7d,
+    grassColor: 0x7d7f7a,
+    forestColor: 0x626b5c,
+    ridgeColor: 0x9e9587,
     runoffGrass: 0x4b5563,
     runoffAsphalt: 0x475569,
     runoffStripA: 0xdc2626,
@@ -566,6 +566,43 @@ export function buildTrackData() {
     return tex;
   }
 
+  // Exact shared coastline polyline (South breakwater -> Port Hercule -> Tunnel sea wall -> Larvotto)
+  // Sea exists STRICTLY on the east/south side of this line; paved city exists STRICTLY on the west/north side!
+  const monacoShoreline = [
+    [  80,  720],
+    [ -85,  525],
+    [-172,  445],
+    [-228,  375],
+    [-242,  325],
+    [-230,  235],
+    [-282,  145],
+    [-284,   54],
+    [-266,   14],
+    [-142,   -4],
+    [ -18,  -26],
+    [  78,  -52],
+    [ 178,  -94],
+    [ 306, -188],
+    [ 374, -356],
+    [ 390, -478],
+    [ 520, -700],
+    [ 650, -900]
+  ];
+  const seaPoly = monacoShoreline.concat([[2200, -900], [2200, 1800], [80, 1800]]);
+  const urbanDeckPoly = monacoShoreline.concat([[-900, -900], [-900, 720]]);
+
+  function pointInPoly(x, z, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], zi = poly[i][1];
+      const xj = poly[j][0], zj = poly[j][1];
+      if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi + 1e-12) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
   function createSeaTex() {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 512;
@@ -582,7 +619,56 @@ export function buildTrackData() {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 10);
+    // ShapeGeometry uses world meters as UVs -> repeat 0.014 tiles one 512px water patch every ~71m
+    tex.repeat.set(0.014, 0.014);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function createUrbanPavingTex() {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#9e9b93'; ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.22)'; ctx.lineWidth = 2;
+    for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+    for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+    for (let i = 0; i < 320; i++) {
+      ctx.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)';
+      ctx.fillRect((i * 59) % 256, (i * 97) % 256, 3, 3);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(0.035, 0.035);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function createRetainingWallTex() {
+    // Authentic Monaco Mediterranean limestone retaining wall with stone arches (supports Beau Rivage & Mirabeau!)
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#c2b8a3'; ctx.fillRect(0, 0, 256, 256);
+    // Stone course lines
+    ctx.strokeStyle = 'rgba(87, 83, 78, 0.28)'; ctx.lineWidth = 2;
+    for (let y = 0; y <= 256; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+    // Subtle recessed blind arches (like real Beau Rivage / Fairmont retaining walls)
+    ctx.fillStyle = 'rgba(68, 64, 60, 0.24)';
+    for (let col = 0; col < 2; col++) {
+      const cx = col * 128 + 64;
+      ctx.beginPath();
+      ctx.arc(cx, 108, 42, Math.PI, 0);
+      ctx.lineTo(cx + 42, 240);
+      ctx.lineTo(cx - 42, 240);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Top concrete coping cornice
+    ctx.fillStyle = '#d6d3d1'; ctx.fillRect(0, 0, 256, 18);
+    ctx.fillStyle = '#78716c'; ctx.fillRect(0, 18, 256, 5);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -594,7 +680,6 @@ export function buildTrackData() {
     ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, 256, 512);
     ctx.fillStyle = '#0ea5e9';
     for (let y = 0; y < 512; y += 32) ctx.fillRect(0, y, 256, 14);
-    // White Olympic swimming lanes
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     for (let x = 28; x < 240; x += 28) ctx.fillRect(x, 12, 3, 488);
     ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 246, 502);
@@ -608,29 +693,143 @@ export function buildTrackData() {
     const dm = new THREE.Object3D();
 
     // =========================================================================
-    // 1. MEDITERRANEAN SEA + PORT HERCULE HARBOR QUAYS & BREAKWATER
+    // 1. EXACT COASTLINE SEA POLYGON + SOLID URBAN PAVED HARBOR DECK + RETAINING WALL SKIRTS
     // =========================================================================
+    // A. Sea Mesh clipped strictly to Port Hercule + Open Mediterranean (ZERO inland water!)
+    const seaShape = new THREE.Shape();
+    seaPoly.forEach(([x, z], idx) => {
+      // Shape(x, -z) rotated -PI/2 around X maps cleanly to world (x, 0, z)
+      if (idx === 0) seaShape.moveTo(x, -z);
+      else seaShape.lineTo(x, -z);
+    });
+    seaShape.closePath();
     const seaMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(3400, 3400),
-      new THREE.MeshLambertMaterial({ map: createSeaTex() })
+      new THREE.ShapeGeometry(seaShape),
+      new THREE.MeshLambertMaterial({ map: createSeaTex(), side: THREE.DoubleSide })
     );
     seaMesh.rotation.x = -Math.PI / 2;
-    seaMesh.position.set(420, 0.0, 220);
+    seaMesh.position.y = 0.0;
     grp.add(seaMesh);
 
+    // B. Solid Paved Urban Promenade Deck at y = 1.65m covering ALL low-lying La Condamine / Harbor land (strictly outside sea!)
+    const landShape = new THREE.Shape();
+    urbanDeckPoly.forEach(([x, z], idx) => {
+      if (idx === 0) landShape.moveTo(x, -z);
+      else landShape.lineTo(x, -z);
+    });
+    landShape.closePath();
+    const landDeck = new THREE.Mesh(
+      new THREE.ShapeGeometry(landShape),
+      new THREE.MeshLambertMaterial({ map: createUrbanPavingTex(), side: THREE.DoubleSide })
+    );
+    landDeck.rotation.x = -Math.PI / 2;
+    landDeck.position.y = 1.65;
+    grp.add(landDeck);
+
+    // C. Concrete Seawall Ribbon dropping from urban deck (y=1.68m) into the water (y=-2.5m) right along the exact coastline!
+    const swPos = [], swUv = [], swIdx = [];
+    let swDist = 0;
+    for (let i = 0; i < monacoShoreline.length; i++) {
+      const [x, z] = monacoShoreline[i];
+      if (i > 0) swDist += Math.hypot(x - monacoShoreline[i - 1][0], z - monacoShoreline[i - 1][1]);
+      swPos.push(x, -2.5, z, x, 1.68, z);
+      swUv.push(swDist / 12, 0, swDist / 12, 1);
+      if (i < monacoShoreline.length - 1) {
+        const b = i * 2;
+        swIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
+    }
+    const swGeo = new THREE.BufferGeometry();
+    swGeo.setAttribute('position', new THREE.Float32BufferAttribute(swPos, 3));
+    swGeo.setAttribute('uv', new THREE.Float32BufferAttribute(swUv, 2));
+    swGeo.setIndex(swIdx); swGeo.computeVertexNormals();
+    grp.add(new THREE.Mesh(swGeo, new THREE.MeshLambertMaterial({ color: 0x9ca3af, side: THREE.DoubleSide })));
+
+    // D. Continuous Monumental Stone Retaining Wall Skirts under ALL elevated roads (ZERO rollercoaster floating!)
+    const retWallMat = new THREE.MeshLambertMaterial({ map: createRetainingWallTex(), side: THREE.DoubleSide });
+    const soffitMat  = new THREE.MeshLambertMaterial({ color: 0x57534e, side: THREE.DoubleSide });
+    const buildRoadEmbankment = (sideSign) => {
+      const pos = [], uv = [], idx = [];
+      let dist = 0;
+      const step = 4;
+      let segStart = true;
+      let prevB = 0;
+      for (let k = 0; k <= lutSize; k += step) {
+        const ki = k % lutSize;
+        const t = ki / lutSize;
+        // Skip pit entry/exit openings on RIGHT (+1) side so pit lane merges cleanly
+        const skipPit = (sideSign === 1) && ((t >= 0.870 && t <= 0.888) || (t >= 0.026 && t <= 0.043));
+        if (skipPit) { segStart = true; continue; }
+
+        const p = lutPos[ki], r = lutRight[ki];
+        const wOff = (sideSign < 0 ? lutLeftWall[ki] : lutRightWall[ki]) * sideSign;
+        const wx = p.x + r.x * wOff, wz = p.z + r.z * wOff;
+        if (!segStart) {
+          const prevK = (k - step + lutSize) % lutSize;
+          dist += p.distanceTo(lutPos[prevK]);
+        }
+        const b = pos.length / 3;
+        // Extend wall straight down from road edge to y = -1.5m (embeds cleanly into urban deck / seabed / lower terrace!)
+        pos.push(wx, -1.5, wz, wx, p.y - 0.04, wz);
+        uv.push(dist / 16, 0, dist / 16, 1);
+        if (!segStart) {
+          idx.push(prevB, prevB + 1, b, prevB + 1, b + 1, b);
+        }
+        prevB = b;
+        segStart = false;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      grp.add(new THREE.Mesh(g, retWallMat));
+    };
+    buildRoadEmbankment(-1);
+    buildRoadEmbankment(1);
+
+    // Solid underside bridge deck under elevated roads so viewing from lower streets never sees hollow sky underneath
+    const botPos = [], botIdx = [];
+    for (let k = 0; k <= lutSize; k += 6) {
+      const ki = k % lutSize;
+      const p = lutPos[ki], r = lutRight[ki];
+      const lx = p.x - r.x * lutLeftWall[ki], lz = p.z - r.z * lutLeftWall[ki];
+      const rx = p.x + r.x * lutRightWall[ki], rz = p.z + r.z * lutRightWall[ki];
+      const b = botPos.length / 3;
+      botPos.push(lx, p.y - 0.35, lz, rx, p.y - 0.35, rz);
+      if (k > 0) botIdx.push(b - 2, b, b - 1, b - 1, b, b + 1);
+    }
+    const botGeo = new THREE.BufferGeometry();
+    botGeo.setAttribute('position', new THREE.Float32BufferAttribute(botPos, 3));
+    botGeo.setIndex(botIdx); botGeo.computeVertexNormals();
+    grp.add(new THREE.Mesh(botGeo, soffitMat));
+
+    // E. Iconic Port Hercule Central Superyacht Jetty & Outer Breakwater Mole (inside the harbor!)
     const quayMat = new THREE.MeshLambertMaterial({ color: 0xd6d3d1 });
-    const quayEdgeMat = new THREE.MeshLambertMaterial({ color: 0x78716c });
-    function addQuay(x, z, w, d, rotY, h = 1.6) {
+    function addQuay(x, z, w, d, rotY, h = 1.65) {
       const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), quayMat);
       q.position.set(x, h * 0.5, z); q.rotation.y = rotY;
       grp.add(q);
     }
-    // Main harbor boardwalk quays & iconic central Port Hercule jetty + outer breakwater
-    addQuay(-265, 200, 32, 360, -0.10, 1.8);  // West quay along Swimming Pool & Tabac
-    addQuay(-105,  -4, 290, 28,  0.14, 1.8);  // North quay along Nouvelle Chicane -> Tabac
-    addQuay( -65, 225, 16, 260,  0.00, 1.5);  // Central T-pier superyacht jetty
+    addQuay( -65, 225, 16, 260,  0.00, 1.6);  // Central T-pier superyacht jetty
     addQuay( 140, 390, 320, 22, -0.35, 2.2);  // Outer harbor breakwater mole
-    addQuay(-160, 440, 160, 42, -0.22, 1.8);  // Quai Antoine 1er (south of Rascasse)
+
+    // F. Cozy Riviera Terrace Houses tucked right under Beau Rivage's retaining wall (facing Chicane/Tunnel Exit!)
+    const terMat1 = new THREE.MeshLambertMaterial({ map: createFacadeTex('#f3e5c8', '#334155', '#d97706', 5, 6) });
+    const terMat2 = new THREE.MeshLambertMaterial({ map: createFacadeTex('#ebd4c8', '#1e293b', '#0284c7', 5, 6) });
+    const terRoof = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+    [
+      [ 20, -88, 16, 15, 14, 0.25, 0],
+      [ 46, -96, 17, 17, 14, 0.25, 1],
+      [ 72,-100, 16, 19, 14, 0.22, 0],
+      [ 98,-108, 16, 21, 13, 0.20, 1],
+      [124,-116, 15, 23, 13, 0.18, 0]
+    ].forEach(([tx, tz, tw, th, td, rot, mi]) => {
+      const hm = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), mi === 0 ? terMat1 : terMat2);
+      hm.position.set(tx, 1.65 + th * 0.5, tz); hm.rotation.y = rot;
+      const rf = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.6, 1.4, td + 0.6), terRoof);
+      rf.position.set(tx, 1.65 + th + 0.7, tz); rf.rotation.y = rot;
+      grp.add(hm, rf);
+    });
 
     // =========================================================================
     // 2. 45 MULTI-DECK MONACO SUPERYACHTS (4 InstancedMeshes = ultra-fast 60 FPS!)
@@ -1088,10 +1287,10 @@ export function buildTrackData() {
         const bd = 18 + cRand() * 14;
         const bh = 24 + cRand() * 46;
         const rot = (cRand() - 0.5) * 0.45;
-        const groundY = evalTerrainHeight(jx, jz, { y: nearY, clear: 20 }, md).y;
-        // Anchor bottom 14m below hillside terrain so buildings NEVER float on steep slopes!
-        const totalH = bh + 14;
-        const cy = groundY - 14 + totalH * 0.5;
+        const groundY = Math.max(1.65, evalTerrainHeight(jx, jz, { y: nearY, clear: 20 }, md).y);
+        // Anchor bottom 16m below hillside terrain so buildings NEVER float on steep slopes or urban deck!
+        const totalH = bh + 16;
+        const cy = groundY - 16 + totalH * 0.5;
         const topY = groundY + bh;
         const bi = Math.floor(cRand() * 4) % 4;
         buckets[bi].push([jx, cy, jz, bw, totalH, bd, rot]);
@@ -1135,17 +1334,7 @@ export function buildTrackData() {
   }
 
   function getSeaWeight(x, z) {
-    if (x < -255) return 0;
-    let zNorth;
-    if (x < -20) zNorth = 10 + (x + 255) * (-40 / 235);
-    else if (x < 170) zNorth = -30 + (x + 20) * (-70 / 190);
-    else if (x < 365) zNorth = -100 + (x - 170) * (-250 / 195);
-    else zNorth = -350 - (x - 365) * 1.6;
-    const dNorth = z - zNorth;
-    const dWest = x - (-255);
-    const dRocher = (x < -60) ? (500 - z) : 999;
-    const dIn = Math.min(dNorth, dWest, dRocher);
-    return dIn <= 0 ? 0 : Math.min(1, dIn / 30);
+    return pointInPoly(x, z, seaPoly) ? 1.0 : 0.0;
   }
 
   // Coastal Monaco terrain: NEVER pokes through lower switchback roads & smoothly sinks Port Hercule into seabed
