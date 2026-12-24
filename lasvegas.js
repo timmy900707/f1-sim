@@ -120,14 +120,14 @@ const trackConfig = {
     boxLat: -3.6,
     fastLineLat: 0.2,
     entryOpenStartT: 0.9665,
-    entryOpenEndT: 0.0691,
-    exitOpenStartT: 0.0691,
-    exitOpenEndT: 0.0691,
+    entryOpenEndT: 0.0692,
+    exitOpenStartT: 0.0692,
+    exitOpenEndT: 0.0692,
     entryMergeT: [0.963, 0.975],
     exitMergeT: [0.060, 0.073],
     keyS: {
-      outerWallStart: 0.025,
-      outerWallEnd: 0.970,
+      outerWallStart: 0.0251,
+      outerWallEnd: 0.9715,
       innerWallStart: 0.100,
       innerWallEnd: 0.892,
       limitStart: 0.175,
@@ -352,9 +352,11 @@ export function buildTrackData() {
   const adaptiveIndices = [0];
   let lastIdx = 0, accumAngle = 0;
   for (let k = 1; k < lutSize; k++) {
+    const tk = k / lutSize;
+    const inSeam = (tk >= 0.962 && tk <= 0.972) || (tk >= 0.065 && tk <= 0.074);
     accumAngle += Math.acos(Math.max(-1, Math.min(1, lutTan[k - 1].dot(lutTan[k]))));
     const distSince = (k - lastIdx) * ds;
-    if (distSince >= 16 || (accumAngle >= 0.022 && distSince >= 3.0)) {
+    if (inSeam || distSince >= 16 || (accumAngle >= 0.022 && distSince >= 3.0)) {
       adaptiveIndices.push(k); lastIdx = k; accumAngle = 0;
     }
   }

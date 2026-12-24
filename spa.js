@@ -113,22 +113,22 @@ const trackConfig = {
     speedLimitKmh: 80,
     // 主賽道右側護欄開門區間（與維修道外牆精準交會於 0.05m 內，絕不橫切進站口或留缺口）
     entryOpenStartT: 0.9613,
-    entryOpenEndT: 0.021,
-    exitOpenStartT: 0.0445,
-    exitOpenEndT: 0.0638,
+    entryOpenEndT: 0.0222,
+    exitOpenStartT: 0.0458,
+    exitOpenEndT: 0.0642,
     // 主賽道移除右側紅黃路緣石的無縫匯流區間
     entryMergeT: [0.9525, 0.9625],
     exitMergeT: [0.056, 0.074],
     // 沿獨立維修道進度 s (0~1) 的關鍵節點
     keyS: {
-      outerWallStart: 0.079,
-      outerWallEnd: 0.921,
+      outerWallStart: 0.0795,
+      outerWallEnd: 0.9247,
       innerWallStart: 0.130,
       innerWallEnd: 0.855,
       limitStart: 0.215,
-      bldgStart: 0.310,
+      bldgStart: 0.335,
       boxCenter: 0.475,
-      bldgEnd: 0.595,
+      bldgEnd: 0.576,
       limitEnd: 0.755
     }
   },
@@ -314,9 +314,12 @@ export function buildTrackData() {
   const adaptiveIndices = [0];
   let lastIdx = 0, accumAngle = 0;
   for (let k = 1; k < lutSize; k++) {
+    const tk = k / lutSize;
+    const inSeam = (tk >= 0.958 && tk <= 0.965) || (tk >= 0.018 && tk <= 0.026)
+      || (tk >= 0.042 && tk <= 0.050) || (tk >= 0.060 && tk <= 0.069);
     accumAngle += Math.acos(Math.max(-1, Math.min(1, lutTan[k - 1].dot(lutTan[k]))));
     const distSince = (k - lastIdx) * ds;
-    if (distSince >= 16 || (accumAngle >= 0.022 && distSince >= 3.0)) {
+    if (inSeam || distSince >= 16 || (accumAngle >= 0.022 && distSince >= 3.0)) {
       adaptiveIndices.push(k); lastIdx = k; accumAngle = 0;
     }
   }

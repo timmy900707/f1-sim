@@ -4521,11 +4521,13 @@
 
         for (let ci = 0; ci < candIds.length; ci++) {
           const seg = wallSegments[candIds[ci]];
-          // 決定有效推回法向（單面牆固定朝通道內側；雙面分隔牆依車體中心幾何所在側決定，絕不誤推穿牆）
+          // 決定有效推回法向（單面牆固定朝通道內側且剔除背面防跨牆瞬移；雙面分隔牆依車體中心幾何所在側決定）
+          const cDot = (carX - seg.x0) * seg.nx + (carZ - seg.z0) * seg.nz;
           let nx = seg.nx, nz = seg.nz;
           if (seg.twoSided) {
-            const sideDot = (carX - seg.x0) * seg.nx + (carZ - seg.z0) * seg.nz;
-            if (sideDot < 0) { nx = -nx; nz = -nz; }
+            if (cDot < 0) { nx = -nx; nz = -nz; }
+          } else if (cDot < -0.20) {
+            continue;
           }
 
           for (let hi = 0; hi < carHullPts.length; hi++) {
@@ -4544,7 +4546,7 @@
             let pen = 0, hNx = nx, hNz = nz;
             if (u > 0.001 && u < 0.999) {
               const dNorm = vx * nx + vz * nz;
-              if (dNorm < cornerR && dNorm > -2.0) {
+              if (dNorm < cornerR && dNorm > -1.4) {
                 pen = cornerR - dNorm;
               }
             } else {
