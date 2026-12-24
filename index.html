@@ -567,10 +567,14 @@
           <div class="setup-row">
             <span>引擎聲浪：</span>
             <select id="sel-engine-sound">
-              <option value="v6" selected>2026 V6 油電</option>
-              <option value="v8">經典 V8 (乾淨清脆)</option>
+              <option value="v8" selected>經典 V8 (真實錄音・護耳)</option>
+              <option value="v6">2026 V6 油電</option>
               <option value="v10">傳奇 V10 (高亢順耳)</option>
             </select>
+          </div>
+          <div class="setup-row">
+            <span>音效音量：<b id="lbl-vol">65%</b></span>
+            <input id="sl-vol" type="range" min="10" max="100" step="5" value="65">
           </div>
           <div class="setup-row">
             <span>2026 ERS 電量：</span>
@@ -831,7 +835,8 @@
       racingLine: true,      // 動態煞車線（紅/黃/綠）
       esp: 'low',            // 'off' | 'low' | 'med'（防爆甩穩定器）
       tc: true,              // 防滑循跡
-      engineSound: 'v6',     // 'v6' | 'v8' | 'v10'
+      engineSound: 'v8',     // 'v8' (real sample) | 'v6' | 'v10'
+      volume: 0.65,          // 0.10 ~ 1.00 主音量
       ersMode: 'auto'        // 'auto' | 'overtake' | 'harvest' | 'off'
     };
 
@@ -2813,6 +2818,8 @@
     // =========================================================================
     const audioSys = {
       ctx: null, enabled: false, ready: false,
+      masterGain: null,
+      v8SampleReady: false, v8SampleSrc: null, v8SampleLp: null, v8SampleGain: null,
       engOsc1: null, engOsc2: null, engOsc3: null,
       engG1: null, engG2: null, engG3: null,
       engGain: null, engFilter1: null, engFilter2: null,
@@ -2871,6 +2878,34 @@
         antiHarshShelf.frequency.value = 1750;
         antiHarshShelf.gain.value = -10.0;
 
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = setup.volume || 0.65;
+        masterGain.connect(ctx.destination);
+
+        // 真實 F1 V8 錄音循環播放器（非同步載入 ./v8_engine.wav，帶 150Hz 高通去耳壓＋油門動態低通）
+        const v8SampleHp = ctx.createBiquadFilter();
+        v8SampleHp.type = 'highpass'; v8SampleHp.frequency.value = 150; v8SampleHp.Q.value = 0.7;
+        const v8SampleLp = ctx.createBiquadFilter();
+        v8SampleLp.type = 'lowpass'; v8SampleLp.frequency.value = 3200; v8SampleLp.Q.value = 0.6;
+        const v8SampleGain = ctx.createGain(); v8SampleGain.gain.value = 0;
+        v8SampleHp.connect(v8SampleLp);
+        v8SampleLp.connect(v8SampleGain);
+        v8SampleGain.connect(masterGain);
+
+        fetch('./v8_engine.wav')
+          .then(r => r.ok ? r.arrayBuffer() : Promise.reject('missing'))
+          .then(buf => ctx.decodeAudioData(buf))
+          .then(audioBuf => {
+            const src = ctx.createBufferSource();
+            src.buffer = audioBuf;
+            src.loop = true;
+            src.connect(v8SampleHp);
+            src.start();
+            audioSys.v8SampleSrc = src;
+            audioSys.v8SampleReady = true;
+          })
+          .catch(() => {});
+
         const engGain = ctx.createGain(); engGain.gain.value = 0;
 
         engOsc1.connect(engG1); engOsc2.connect(engG2); engOsc3.connect(engG3);
@@ -2879,7 +2914,7 @@
         engFilter1.connect(engFilter2);
         engFilter2.connect(antiHarshShelf);
         antiHarshShelf.connect(engGain);
-        engGain.connect(ctx.destination);
+        engGain.connect(masterGain);
         engOsc1.start(); engOsc2.start(); engOsc3.start();
 
         // 共用柔和粉紅噪音緩衝（主要給輪胎滑移聲，排氣氣流維持極微量）
@@ -2901,7 +2936,7 @@
         exhaustNoiseFilter.type = 'bandpass'; exhaustNoiseFilter.frequency.value = 480; exhaustNoiseFilter.Q.value = 1.1;
         const exhaustNoiseGain = ctx.createGain(); exhaustNoiseGain.gain.value = 0;
         exhSrc.connect(exhaustNoiseFilter); exhaustNoiseFilter.connect(exhaustNoiseGain);
-        exhaustNoiseGain.connect(ctx.destination);
+        exhaustNoiseGain.connect(masterGain);
         exhSrc.start();
 
         const mgukOsc = ctx.createOscillator(); mgukOsc.type = 'sine';
@@ -2915,17 +2950,18 @@
         const tireFilter = ctx.createBiquadFilter();
         tireFilter.type = 'bandpass'; tireFilter.frequency.value = 840; tireFilter.Q.value = 2.4;
         const tireGain = ctx.createGain(); tireGain.gain.value = 0;
-        tireSrc.connect(tireFilter); tireFilter.connect(tireGain); tireGain.connect(ctx.destination);
+        tireSrc.connect(tireFilter); tireFilter.connect(tireGain); tireGain.connect(masterGain);
         tireSrc.start();
 
         // 路緣石與砂池低頻震動聲
         const rumbleOsc = ctx.createOscillator(); rumbleOsc.type = 'triangle'; rumbleOsc.frequency.value = 34;
         const rumbleFilter = ctx.createBiquadFilter(); rumbleFilter.type = 'lowpass'; rumbleFilter.frequency.value = 110;
         const rumbleGain = ctx.createGain(); rumbleGain.gain.value = 0;
-        rumbleOsc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(ctx.destination);
+        rumbleOsc.connect(rumbleFilter); rumbleFilter.connect(rumbleGain); rumbleGain.connect(masterGain);
         rumbleOsc.start();
 
         Object.assign(audioSys, {
+          masterGain, v8SampleLp, v8SampleGain,
           engOsc1, engOsc2, engOsc3, engG1, engG2, engG3, engGain, engFilter1, engFilter2,
           exhaustNoiseGain, exhaustNoiseFilter,
           mgukOsc, mgukGain, tireGain, tireFilter, rumbleOsc, rumbleGain, ready: true
@@ -2953,7 +2989,11 @@
     function updateAudioFeedback(rpm, thr, slipRatio, spdAbs, surf) {
       if (!audioSys.ready || !audioSys.ctx) return;
       const now = audioSys.ctx.currentTime;
+      if (audioSys.masterGain) {
+        audioSys.masterGain.gain.setTargetAtTime(setup.volume || 0.65, now, 0.04);
+      }
       if (!audioSys.enabled || paused || (mode !== 'drive' && mode !== 'car')) {
+        if (audioSys.v8SampleGain) audioSys.v8SampleGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.engGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.exhaustNoiseGain.gain.setTargetAtTime(0, now, 0.05);
         audioSys.mgukGain.gain.setTargetAtTime(0, now, 0.05);
@@ -3004,17 +3044,29 @@
       const pitSoftCut = pitLimiterOn ? 0.54 : 1.0;
       const pitSoftVol = pitLimiterOn ? 0.58 : 1.0;
 
-      audioSys.engOsc1.frequency.setTargetAtTime(f1, now, 0.025);
-      audioSys.engOsc2.frequency.setTargetAtTime(f2, now, 0.025);
-      audioSys.engOsc3.frequency.setTargetAtTime(f3, now, 0.025);
-      audioSys.engFilter1.frequency.setTargetAtTime(cutFreq * pitSoftCut, now, 0.03);
-      audioSys.engFilter2.frequency.setTargetAtTime(cutFreq * pitSoftCut * 1.15, now, 0.03);
-      const shiftDip = shiftTimer > 0 ? 0.56 : 1.0;
-      const vol = (0.030 + thr * 0.042 + rpmNorm * 0.014) * shiftDip * pitSoftVol;
-      audioSys.engGain.gain.setTargetAtTime(vol, now, 0.035);
-
-      audioSys.exhaustNoiseFilter.frequency.setTargetAtTime(exhFreq, now, 0.04);
-      audioSys.exhaustNoiseGain.gain.setTargetAtTime(exhVol * shiftDip * pitSoftVol, now, 0.04);
+      const shiftDip = shiftTimer > 0 ? 0.52 : 1.0;
+      if (snd === 'v8' && audioSys.v8SampleReady && audioSys.v8SampleSrc) {
+        // 真實 V8 錄音：隨轉速平滑變速（4000..13000 RPM -> 0.38x..1.05x），油門控制亮度，巡航時自然退讓護耳
+        const rate = 0.38 + rpmNorm * 0.67;
+        audioSys.v8SampleSrc.playbackRate.setTargetAtTime(rate, now, 0.025);
+        const lpFreq = (1350 + thr * 2850 + rpmNorm * 750) * pitSoftCut;
+        audioSys.v8SampleLp.frequency.setTargetAtTime(lpFreq, now, 0.035);
+        const sampleVol = (0.14 + thr * 0.20 + rpmNorm * 0.05) * shiftDip * pitSoftVol;
+        audioSys.v8SampleGain.gain.setTargetAtTime(sampleVol, now, 0.035);
+        audioSys.engGain.gain.setTargetAtTime(0, now, 0.04);
+        audioSys.exhaustNoiseGain.gain.setTargetAtTime(0, now, 0.04);
+      } else {
+        if (audioSys.v8SampleGain) audioSys.v8SampleGain.gain.setTargetAtTime(0, now, 0.04);
+        audioSys.engOsc1.frequency.setTargetAtTime(f1, now, 0.025);
+        audioSys.engOsc2.frequency.setTargetAtTime(f2, now, 0.025);
+        audioSys.engOsc3.frequency.setTargetAtTime(f3, now, 0.025);
+        audioSys.engFilter1.frequency.setTargetAtTime(cutFreq * pitSoftCut, now, 0.03);
+        audioSys.engFilter2.frequency.setTargetAtTime(cutFreq * pitSoftCut * 1.15, now, 0.03);
+        const vol = (0.030 + thr * 0.042 + rpmNorm * 0.014) * shiftDip * pitSoftVol;
+        audioSys.engGain.gain.setTargetAtTime(vol, now, 0.035);
+        audioSys.exhaustNoiseFilter.frequency.setTargetAtTime(exhFreq, now, 0.04);
+        audioSys.exhaustNoiseGain.gain.setTargetAtTime(exhVol * shiftDip * pitSoftVol, now, 0.04);
+      }
       audioSys.mgukGain.gain.setTargetAtTime(0, now, 0.05);
 
       // 輪胎滑移擦地聲（超過 64% 抓地力負載時柔和浮現）
@@ -3184,6 +3236,11 @@
       if (setup.ersMode === 'off') return;
       setup.ersMode = (setup.ersMode === 'overtake') ? 'auto' : 'overtake';
       document.getElementById('sel-engine-sound').value = setup.engineSound;
+      const volPct = Math.round((setup.volume || 0.65) * 100);
+      const slVol = document.getElementById('sl-vol');
+      const lblVol = document.getElementById('lbl-vol');
+      if (slVol) slVol.value = volPct;
+      if (lblVol) lblVol.textContent = `${volPct}%`;
       document.getElementById('sel-ers-mode').value = setup.ersMode;
     }
 
@@ -3497,6 +3554,12 @@
     document.getElementById('sel-esp').onchange = (e) => { setup.esp = e.target.value; saveSetup(); };
     document.getElementById('sel-tc').onchange = (e) => { setup.tc = (e.target.value === 'on'); saveSetup(); };
     document.getElementById('sel-engine-sound').onchange = (e) => { setup.engineSound = e.target.value; saveSetup(); };
+    document.getElementById('sl-vol').oninput = (e) => {
+      const pct = parseInt(e.target.value, 10);
+      setup.volume = pct / 100;
+      document.getElementById('lbl-vol').textContent = `${pct}%`;
+      saveSetup();
+    };
     document.getElementById('sel-ers-mode').onchange = (e) => { setup.ersMode = e.target.value; saveSetup(); };
 
     document.getElementById('sl-fw').oninput = (e) => {
