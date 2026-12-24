@@ -497,6 +497,9 @@
           <button id="btn-reset">R 原地</button>
           <button id="btn-start" style="border-color:#38bdf8; color:#7dd3fc;">T 回起點</button>
           <button id="btn-pit-test" style="border-color:#a855f7; color:#d8b4fe;">P 進站</button>
+          <select id="sel-corner" style="border-color:#f59e0b; color:#fde68a; font-size:12px; font-weight:700; cursor:pointer; max-width:138px;" title="快速傳送到重點彎道前">
+            <option value="">⚡ 跳至彎道</option>
+          </select>
           <button id="btn-toggle-mob-ui" style="border-color:#34d399; color:#6ee7b7;">📱 手機版</button>
         </div>
         <div id="hint" style="font-size:12px;"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>O</b> 超車電能｜<b>R</b> 原地｜<b>T</b> 回起點</div>
@@ -1980,6 +1983,9 @@
       const n = adaptiveIndices.length;
       const wallArr = sideSign < 0 ? lutLeftWall : lutRightWall;
       const surfArr = sideSign < 0 ? lutLeftSurf : lutRightSurf;
+      const ovZones = Array.isArray(config.wallOverrides)
+        ? config.wallOverrides.filter(ov => ov.side === sideSign)
+        : [];
 
       const buckets = [
         { pos: [], uv: [], idx: [] }, // 0: grass
@@ -1995,6 +2001,8 @@
         const v0 = accumDist / 16;
         accumDist += p0.distanceTo(p1);
         const v1 = accumDist / 16;
+
+        if (ovZones.length > 0 && ovZones.some(ov => inWrappedRange(i0 / lutSize, ov.tStart, ov.tEnd))) continue;
 
         const surf = surfArr[i0];
         const bk = buckets[surf] || buckets[0];
@@ -2057,6 +2065,9 @@
       const armcoPos = [], armcoUv = [], armcoIdx = [];
       const tecPos = [], tecUv = [], tecIdx = [];
       const fencePos = [], fenceUv = [], fenceIdx = [];
+      const wallOverrides = Array.isArray(config.wallOverrides)
+        ? config.wallOverrides.filter(ov => ov.side === sideSign)
+        : [];
       let accumDist = 0;
 
       const uDir = sideSign > 0 ? -1 : 1; // 右側護欄水平翻轉 UV，讓 ROLEX / MONACO GP / LAS VEGAS 兩側都正向顯示不鏡像
@@ -2084,6 +2095,9 @@
           const openExit = inWrappedRange(tMid, pitCfg.exitOpenStartT, pitCfg.exitOpenEndT);
           if (openEntry || openExit) continue;
         }
+        if (wallOverrides.length > 0 && wallOverrides.some(ov => inWrappedRange(tMid, ov.tStart, ov.tEnd))) {
+          continue;
+        }
 
         const off0 = wallArr[i0] * sideSign;
         const off1 = wallArr[i1] * sideSign;
@@ -2102,6 +2116,36 @@
         }
         // 上層 FIA 鐵絲防護網（Catch Fence）
         pushQuad(fencePos, fenceUv, fenceIdx, p0, r0, off0, u0 / 8, p1, r1, off1, u1 / 8, 1.25, 3.65);
+      }
+
+      // 自訂外擴逃生區護欄折線（無自交＋實體碰撞牆＋防護網）
+      for (const ov of wallOverrides) {
+        const pts = ov.pts;
+        if (!pts || pts.length < 2) continue;
+        let ovDist = 0;
+        for (let j = 0; j < pts.length - 1; j++) {
+          const a = pts[j], b = pts[j + 1];
+          const ax = a[0], ay = a[1], az = a[2], isTec = !!a[3];
+          const bx = b[0], by = b[1], bz = b[2];
+          const segL = Math.hypot(bx - ax, bz - az);
+          if (segL < 0.05) continue;
+          const dx = bx - ax, dz = bz - az;
+          const nxHint = (dz / segL) * sideSign;
+          const nzHint = (-dx / segL) * sideSign;
+          registerWallSegment(ax, az, bx, bz, nxHint, nzHint, false);
+
+          const u0 = ovDist, u1 = ovDist + segL;
+          ovDist = u1;
+          const pushOvQuad = (posArr, uvArr, idxArr, uScale, yBot, yTop) => {
+            const base = posArr.length / 3;
+            posArr.push(ax, ay + yBot, az, ax, ay + yTop, az, bx, by + yBot, bz, bx, by + yTop, bz);
+            uvArr.push((u0 / uScale) * uDir, 0, (u0 / uScale) * uDir, 1, (u1 / uScale) * uDir, 0, (u1 / uScale) * uDir, 1);
+            idxArr.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+          };
+          if (isTec) pushOvQuad(tecPos, tecUv, tecIdx, 7, -0.5, 1.25);
+          else pushOvQuad(armcoPos, armcoUv, armcoIdx, 18, -0.5, 1.25);
+          pushOvQuad(fencePos, fenceUv, fenceIdx, 8, 1.25, 3.65);
+        }
       }
 
       const makeMesh = (pos, uv, idx, mat) => {
@@ -3606,6 +3650,7 @@
     const btnReset = document.getElementById('btn-reset');
     const btnStart = document.getElementById('btn-start');
     const btnPitTest = document.getElementById('btn-pit-test');
+    const selCorner = document.getElementById('sel-corner');
 
     function teleportToPitEntry() {
       if (!pitCfg) return;
@@ -3628,6 +3673,69 @@
       nearestIdx = Math.floor(targetT * lutSize) % lutSize;
       camReady = false;
       pushTelemetry(true);
+    }
+
+    const DEFAULT_CORNER_SPAWNS = {
+      spa: [
+        { name: 'T1 La Source 髮夾彎',   t: 0.960 },
+        { name: 'T3 Eau Rouge / Raidillon', t: 0.085 },
+        { name: 'T7 Les Combes 減速彎',  t: 0.295 },
+        { name: 'T11 Pouhon 高速左彎',   t: 0.515 },
+        { name: 'T18 Bus Stop 終點彎',   t: 0.895 }
+      ],
+      lasvegas: [
+        { name: 'T1 左彎 (起點後)',      t: 0.055 },
+        { name: 'T5 Sphere 球體彎',      t: 0.250 },
+        { name: 'T12 拉斯維加斯大道',    t: 0.540 },
+        { name: 'T14 飯店區減速彎',      t: 0.810 }
+      ]
+    };
+
+    function teleportToCorner(rawT) {
+      const targetT = (((rawT % 1) + 1) % 1);
+      drvT = targetT;
+      walkT = targetT;
+      carT = targetT;
+      lapTime = 0;
+      lapStarted = false;
+      curLapSectors = [null, null, null];
+      sampleTrack(targetT, curPos, curTan, curRight);
+      carX = curPos.x;
+      carY = curPos.y;
+      carZ = curPos.z;
+      carYaw = Math.atan2(curTan.x, curTan.z);
+      carVx = 0; carVz = 0; turnRate = 0; vLong = 0; vLat = 0; lastLongAccel = 0;
+      latOffset = 0; steerInput = 0; brakePedal = 0; throttlePedal = 0;
+      inPitLane = false; inPitCorridor = false; pitLimiterOn = false; pitS = 0; pitLat = 0;
+      pitMenuOpen = false; pitServiceTimer = 0; pitPendingMu = null; pitCooldown = 0; pitStatusText = '';
+      syncPitModalUI();
+      pitBanner.style.display = 'none';
+      curLatG = 0; curSlipDeg = 0; curGear = 1; engineRpm = RPM_IDLE; shiftTimer = 0;
+      nearestIdx = Math.floor(targetT * lutSize) % lutSize;
+      camReady = false;
+      pushTelemetry(true);
+    }
+
+    if (selCorner) {
+      const spawns = Array.isArray(config.cornerSpawns) && config.cornerSpawns.length > 0
+        ? config.cornerSpawns
+        : (DEFAULT_CORNER_SPAWNS[activeTrackId] || []);
+      if (spawns.length === 0) {
+        selCorner.style.display = 'none';
+      } else {
+        spawns.forEach((sp) => {
+          const opt = document.createElement('option');
+          opt.value = String(sp.t);
+          opt.textContent = sp.name;
+          selCorner.appendChild(opt);
+        });
+        selCorner.addEventListener('change', () => {
+          const val = parseFloat(selCorner.value);
+          if (!Number.isNaN(val)) teleportToCorner(val);
+          selCorner.value = '';
+          selCorner.blur();
+        });
+      }
     }
 
     const curPos = new THREE.Vector3(), curTan = new THREE.Vector3(), curRight = new THREE.Vector3();
