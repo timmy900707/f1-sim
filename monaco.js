@@ -462,38 +462,7 @@ export function buildTrackData() {
       if (outPos) outPos.lerpVectors(pitPos[i0], pitPos[i1], frac);
       if (outTan) outTan.lerpVectors(pitTan[i0], pitTan[i1], frac).normalize();
       if (outRight) outRight.lerpVectors(pitRight[i0], pitRight[i1], frac).normalize();
-      // Coastal Monaco terrain: Port Hercule & Mediterranean Sea sink cleanly to y = -6.0m seabed while inland mountains rise behind the city!
-  function evalTerrainHeight(x, z, nearest, dist) {
-    let seaW = 0;
-    if (x >= -255) {
-      let zNorth;
-      if (x < -20) zNorth = 10 + (x + 255) * (-40 / 235);
-      else if (x < 170) zNorth = -30 + (x + 20) * (-70 / 190);
-      else if (x < 365) zNorth = -100 + (x - 170) * (-250 / 195);
-      else zNorth = -350 - (x - 365) * 1.6;
-      const dNorth = z - zNorth;
-      const dWest = x - (-255);
-      const dRocher = (x < -60) ? (500 - z) : 999;
-      const dIn = Math.min(dNorth, dWest, dRocher);
-      if (dIn > 0) seaW = Math.min(1, dIn / 30);
-    }
-    if (seaW > 0.01) {
-      const baseH = dist <= nearest.clear ? (nearest.y - 2.4) : (nearest.y - 2.4);
-      return { y: baseH * (1 - seaW) + (-6.5) * seaW, dist, clear: nearest.clear };
-    }
-    if (dist <= nearest.clear) return { y: nearest.y - 2.4, dist, clear: nearest.clear };
-    const blend = Math.min(1, (dist - nearest.clear) / 95);
-    const smooth = blend * blend * (3 - 2 * blend);
-    const wave =
-      Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * trackConfig.terrain.waveAmp1 +
-      Math.sin((x + z) * 0.0085) * trackConfig.terrain.waveAmp2 +
-      Math.cos(x * 0.015 - z * 0.012) * trackConfig.terrain.waveAmp3;
-    // Inland cliffs rise steeper further north-west behind the principality
-    const mountainBoost = Math.max(0, Math.min(65, (-x - 360) * 0.12 + (-z - 250) * 0.14));
-    return { y: (nearest.y - 2.4) + smooth * (trackConfig.terrain.baseRise + mountainBoost + wave), dist, clear: nearest.clear };
-  }
-
-  return {
+      return {
         leftW: pitLeftW[i0] + (pitLeftW[i1] - pitLeftW[i0]) * frac,
         rightW: pitRightW[i0] + (pitRightW[i1] - pitRightW[i0]) * frac
       };
@@ -1041,6 +1010,36 @@ export function buildTrackData() {
       const sc = 0.72 + 0.32 * Math.abs(Math.sin(elapsed * 2.2));
       fountainJet.scale.set(1, sc, 1);
     }
+  }
+
+  // Coastal Monaco terrain: Port Hercule & Mediterranean Sea sink cleanly to y = -6.5m seabed while inland mountains rise behind the city!
+  function evalTerrainHeight(x, z, nearest, dist) {
+    let seaW = 0;
+    if (x >= -255) {
+      let zNorth;
+      if (x < -20) zNorth = 10 + (x + 255) * (-40 / 235);
+      else if (x < 170) zNorth = -30 + (x + 20) * (-70 / 190);
+      else if (x < 365) zNorth = -100 + (x - 170) * (-250 / 195);
+      else zNorth = -350 - (x - 365) * 1.6;
+      const dNorth = z - zNorth;
+      const dWest = x - (-255);
+      const dRocher = (x < -60) ? (500 - z) : 999;
+      const dIn = Math.min(dNorth, dWest, dRocher);
+      if (dIn > 0) seaW = Math.min(1, dIn / 30);
+    }
+    if (seaW > 0.01) {
+      const baseH = nearest.y - 2.4;
+      return { y: baseH * (1 - seaW) + (-6.5) * seaW, dist, clear: nearest.clear };
+    }
+    if (dist <= nearest.clear) return { y: nearest.y - 2.4, dist, clear: nearest.clear };
+    const blend = Math.min(1, (dist - nearest.clear) / 95);
+    const smooth = blend * blend * (3 - 2 * blend);
+    const wave =
+      Math.sin(x * 0.0042) * Math.cos(z * 0.0038) * trackConfig.terrain.waveAmp1 +
+      Math.sin((x + z) * 0.0085) * trackConfig.terrain.waveAmp2 +
+      Math.cos(x * 0.015 - z * 0.012) * trackConfig.terrain.waveAmp3;
+    const mountainBoost = Math.max(0, Math.min(65, (-x - 360) * 0.12 + (-z - 250) * 0.14));
+    return { y: (nearest.y - 2.4) + smooth * (trackConfig.terrain.baseRise + mountainBoost + wave), dist, clear: nearest.clear };
   }
 
   return {

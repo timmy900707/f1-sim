@@ -2622,114 +2622,115 @@
     const visorMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.85, roughness: 0.12 });
     const brakeLightMat = new THREE.MeshBasicMaterial({ color: 0x440000 });
 
-    // 碳纖維底板（Floor & Diffuser）
-    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.08, 4.35), carbonMat);
-    floorMesh.position.set(0, 0.14, -0.05);
+    // 碳纖維底板（2026 真實規格：寬 1.48m、長 4.08m）
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 4.08), carbonMat);
+    floorMesh.position.set(0, 0.13, -0.04);
     carVisual.add(floorMesh);
 
-    // 主單體殼座艙＋漸縮鼻錐
-    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.46, 3.2), redMat);
-    monocoque.position.set(0, 0.44, 0.35);
-    const noseCone = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 1.55), redMat);
-    noseCone.position.set(0, 0.33, 2.52);
+    // 主單體殼座艙＋漸縮鼻錐（總長 ~5.46m）
+    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 3.05), redMat);
+    monocoque.position.set(0, 0.40, 0.32);
+    const noseCone = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.21, 1.38), redMat);
+    noseCone.position.set(0, 0.30, 2.38);
     noseCone.rotation.x = 0.09;
-    const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 1.3), accentMat);
-    noseStripe.position.set(0, 0.47, 2.35);
+    const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 1.18), accentMat);
+    noseStripe.position.set(0, 0.42, 2.22);
     noseStripe.rotation.x = 0.09;
     carVisual.add(monocoque, noseCone, noseStripe);
 
     // 左右側箱（Sidepods）與散熱進氣口
     [-1, 1].forEach((side) => {
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.42, 2.35), redMat);
-      pod.position.set(side * 0.56, 0.41, -0.45);
-      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.12), carbonMat);
-      intake.position.set(side * 0.56, 0.45, 0.72);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 1.8), accentMat);
-      stripe.position.set(side * 0.80, 0.48, -0.45);
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.38, 2.18), redMat);
+      pod.position.set(side * 0.50, 0.38, -0.42);
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.23, 0.11), carbonMat);
+      intake.position.set(side * 0.50, 0.41, 0.66);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 1.65), accentMat);
+      stripe.position.set(side * 0.71, 0.44, -0.42);
       carVisual.add(pod, intake, stripe);
     });
 
     // 引擎蓋、進氣頂箱（Airbox）與鯊魚鰭（Shark Fin）
-    const engineCover = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 1.95), redMat);
-    engineCover.position.set(0, 0.68, -1.05);
-    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.85), redMat);
-    airbox.position.set(0, 0.96, -0.45);
-    const airIntake = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.10), carbonMat);
-    airIntake.position.set(0, 0.98, -0.02);
-    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.38, 1.25), redMat);
-    sharkFin.position.set(0, 0.96, -1.45);
-    // T-Cam 攝影機支架
-    const tCamStem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.12), carbonMat);
-    tCamStem.position.set(0, 1.18, -0.42);
-    const tCamBar = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.05, 0.10), accentMat);
-    tCamBar.position.set(0, 1.26, -0.42);
+    const engineCover = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.38, 1.85), redMat);
+    engineCover.position.set(0, 0.62, -1.02);
+    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.80), redMat);
+    airbox.position.set(0, 0.87, -0.42);
+    const airIntake = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.20, 0.10), carbonMat);
+    airIntake.position.set(0, 0.89, -0.02);
+    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 1.18), redMat);
+    sharkFin.position.set(0, 0.87, -1.38);
+    // T-Cam 攝影機支架（2026 車高含 T-Cam ~1.12m）
+    const tCamStem = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.11), carbonMat);
+    tCamStem.position.set(0, 1.06, -0.40);
+    const tCamBar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.09), accentMat);
+    tCamBar.position.set(0, 1.13, -0.40);
     carVisual.add(engineCover, airbox, airIntake, sharkFin, tCamStem, tCamBar);
 
     // 駕駛艙＋車手安全帽＋立體 Halo 保護框
-    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.25, 1.05), carbonMat);
-    cockpitTub.position.set(0, 0.64, 0.08);
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), helmetMat);
-    helmet.position.set(0, 0.78, -0.10);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.14), visorMat);
-    visor.position.set(0, 0.80, 0.02);
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.036, 8, 20, Math.PI), carbonMat);
+    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.23, 1.00), carbonMat);
+    cockpitTub.position.set(0, 0.58, 0.08);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 12), helmetMat);
+    helmet.position.set(0, 0.72, -0.10);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.13), visorMat);
+    visor.position.set(0, 0.74, 0.01);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.032, 8, 20, Math.PI), carbonMat);
     haloRing.rotation.x = Math.PI / 2;
     haloRing.rotation.z = Math.PI;
-    haloRing.position.set(0, 0.86, 0.16);
-    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.30, 8), carbonMat);
-    haloPillar.position.set(0, 0.75, 0.50);
+    haloRing.position.set(0, 0.79, 0.15);
+    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.27, 8), carbonMat);
+    haloPillar.position.set(0, 0.69, 0.46);
     haloPillar.rotation.x = 0.25;
     carVisual.add(cockpitTub, helmet, visor, haloRing, haloPillar);
 
-    // 多片式前翼＋端板
-    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.07, 0.52), carbonMat);
-    fwMain.position.set(0, 0.15, 3.05);
-    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.05, 0.24), redMat);
-    fwFlap.position.set(0, 0.21, 2.86);
+    // 2026 多片式前翼＋端板（真實寬度 1.80m，較 2025 內縮 100mm）
+    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.06, 0.46), carbonMat);
+    fwMain.position.set(0, 0.14, 2.74);
+    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.045, 0.22), redMat);
+    fwFlap.position.set(0, 0.20, 2.57);
     fwFlap.rotation.x = 0.22;
-    [-0.97, 0.97].forEach((x) => {
-      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.56), redMat);
-      ep.position.set(x, 0.24, 3.04);
+    [-0.89, 0.89].forEach((x) => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.48), redMat);
+      ep.position.set(x, 0.22, 2.74);
       carVisual.add(ep);
     });
     carVisual.add(fwMain, fwFlap);
 
-    // 尾翼（主翼＋可動 Straight Mode / DRS 襟翼＋端板＋尾燈）
-    const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 0.36), carbonMat);
-    rwMain.position.set(0, 0.92, -2.28);
-    const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.05, 0.24), redMat);
-    rwFlap.position.set(0, 1.04, -2.34);
-    rwFlap.rotation.x = -0.38; // Corner mode 預設高下壓力傾角
-    const rwPillar = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.45, 0.24), carbonMat);
-    rwPillar.position.set(0, 0.72, -2.24);
-    [-0.75, 0.75].forEach((x) => {
-      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.52, 0.56), carbonMat);
-      ep.position.set(x, 0.88, -2.28);
+    // 2026 尾翼（主翼＋可動 Straight Mode 襟翼＋端板＋尾燈，真實寬度 ~1.12m）
+    const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.055, 0.34), carbonMat);
+    rwMain.position.set(0, 0.86, -2.14);
+    const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.045, 0.22), redMat);
+    rwFlap.position.set(0, 0.97, -2.19);
+    rwFlap.rotation.x = -0.38;
+    const rwPillar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.42, 0.22), carbonMat);
+    rwPillar.position.set(0, 0.66, -2.10);
+    [-0.56, 0.56].forEach((x) => {
+      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.48, 0.50), carbonMat);
+      ep.position.set(x, 0.82, -2.14);
       carVisual.add(ep);
     });
-    const rearLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.10), brakeLightMat);
-    rearLight.position.set(0, 0.46, -2.48);
+    const rearLight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, 0.09), brakeLightMat);
+    rearLight.position.set(0, 0.42, -2.32);
     carVisual.add(rwMain, rwFlap, rwPillar, rearLight);
 
-    // 4 顆真實 3D 輪胎（帶懸吊連桿、輪框、Pirelli 配方色環、可滾動與前輪轉向）
+    // 4 顆 1:1 2026 規格 3D 輪胎（總車寬精準 1.90m：前寬 280mm / 後寬 375mm，軸距 3.40m）
     const wheelMeshes = [];
     const frontWheelPivots = [];
     function makeWheel(isFront, side) {
+      const wRadius = isFront ? 0.352 : 0.355;
+      const wWidth = isFront ? 0.28 : 0.375;
+      const pivotX = side * (0.95 - wWidth * 0.5); // 外緣精準對齊 ±0.95m (1.90m 總車寬)
       const pivot = new THREE.Group();
-      pivot.position.set(side * 0.84, 0.36, isFront ? 1.75 : -1.65);
+      pivot.position.set(pivotX, wRadius, isFront ? 1.75 : -1.65);
 
       const spinGrp = new THREE.Group();
-      const wRadius = 0.36;
-      const wWidth = isFront ? 0.34 : 0.42;
       const tireGeo = new THREE.CylinderGeometry(wRadius, wRadius, wWidth, 20);
       tireGeo.rotateZ(Math.PI / 2);
       const tire = new THREE.Mesh(tireGeo, tireRubberMat);
 
-      const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, wWidth + 0.02, 12);
+      const rimGeo = new THREE.CylinderGeometry(0.215, 0.215, wWidth + 0.02, 12);
       rimGeo.rotateZ(Math.PI / 2);
       const rim = new THREE.Mesh(rimGeo, rimMat);
 
-      const ringGeo = new THREE.TorusGeometry(0.275, 0.018, 6, 20);
+      const ringGeo = new THREE.TorusGeometry(0.27, 0.017, 6, 20);
       ringGeo.rotateY(Math.PI / 2);
       const ringOut = new THREE.Mesh(ringGeo, tireRingMat);
       ringOut.position.x = side * (wWidth * 0.5 + 0.004);
@@ -2741,8 +2742,8 @@
       if (isFront) frontWheelPivots.push(pivot);
 
       // 碳纖維上下懸吊連桿
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.04, 0.10), carbonMat);
-      strut.position.set(side * 0.48, 0.36, isFront ? 1.75 : -1.65);
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.038, 0.09), carbonMat);
+      strut.position.set(side * 0.44, wRadius, isFront ? 1.75 : -1.65);
       carVisual.add(strut);
     }
     makeWheel(true, -1); makeWheel(true, 1);
@@ -4372,12 +4373,13 @@
 
       // 12. 視覺＝物理實體碰撞：7 點車身包絡（前翼左右角＋鼻錐＋側箱＋車尾左右角）vs 全場實體牆線段
       const prevT = drvT;
+      // 1:1 2026 F1 實體碰撞框（含 cornerR=0.10：總寬精準 1.90m、總長精準 5.46m）
       const carHullPts = [
-        [-0.96,  3.04], [ 0.96,  3.04], [ 0.00,  3.30],
-        [-0.94,  0.20], [ 0.94,  0.20],
-        [-0.94, -2.42], [ 0.94, -2.42]
+        [-0.81,  2.86], [ 0.81,  2.86], [ 0.00,  3.00],
+        [-0.85,  0.20], [ 0.85,  0.20],
+        [-0.85, -2.26], [ 0.85, -2.26]
       ];
-      const cornerR = 0.14;
+      const cornerR = 0.10;
       const IzCol = YAW_INERTIA_FACTOR * setup.mass * CG_FRONT * CG_REAR;
 
       // 查詢車子周圍 3x3 空間網格內的實體牆線段（避免全場掃描、零卡頓）
