@@ -2320,8 +2320,9 @@
           const off = wallSide > 0 ? (pitLut.rightW[i] + 0.35) : -(pitLut.leftW[i] + 0.35);
           const wx = p.x + r.x * off, wz = p.z + r.z * off;
           if (i > i0) {
-            // 兩側法向皆指向維修道內部 (-wallSide * r)；內側分隔牆設為雙面實體牆（主賽道與維修道兩側皆可碰撞）
-            registerWallSegment(prevWx, prevWz, wx, wz, -wallSide * r.x, -wallSide * r.z, !isOuterWall);
+            // 兩側法向皆指向維修道內部 (-wallSide * r)；僅靠主賽道側的分隔牆 (wallSide === -pitSide) 設為雙面牆，外側圍牆恆為單面防彈出！
+            const isDividerWall = (wallSide === -pitSide);
+            registerWallSegment(prevWx, prevWz, wx, wz, -wallSide * r.x, -wallSide * r.z, isDividerWall);
           }
           prevWx = wx; prevWz = wz;
           wPos.push(wx, p.y - 0.3, wz, wx, p.y + 1.20, wz);
@@ -4149,17 +4150,21 @@
         const ps = pitCfg.side || 1;
         const inW = (ps > 0 ? pProj.leftW : pProj.rightW);
         const outW = (ps > 0 ? pProj.rightW : pProj.leftW);
-        const pitLatSigned = pitLat * ps; // >0 靠外側車庫, <0 靠內側賽道
-        const entryStart = Math.max(0.01, (ks.outerWallStart || 0.025) - 0.015);
-        const entryEnd = (ks.innerWallStart || 0.12) + 0.06;
+        const pitLatSigned = pitLat * ps; // >0 靠外側, <0 靠主賽道側
+        const wallMinStart = Math.min(ks.outerWallStart || 0.025, ks.innerWallStart || 0.12);
+        const wallMaxStart = Math.max(ks.outerWallStart || 0.025, ks.innerWallStart || 0.12);
+        const wallMinEnd   = Math.min(ks.outerWallEnd   || 0.96,  ks.innerWallEnd   || 0.88);
+        const wallMaxEnd   = Math.max(ks.outerWallEnd   || 0.96,  ks.innerWallEnd   || 0.88);
+        const entryStart = Math.max(0.003, wallMinStart - 0.012);
+        const entryEnd   = wallMaxStart + 0.06;
         if (!inPitCorridor) {
           const inEntryMouth = pitS >= entryStart && pitS <= entryEnd && pitLatSigned >= -(inW + 1.0) && pitLatSigned <= (outW + 1.5);
-          if (inEntryMouth && (latOffset * ps) > (roadEdge + 0.25)) {
+          if (inEntryMouth && (latOffset * ps) > (roadEdge - 0.25)) {
             inPitCorridor = true;
           }
         } else {
-          const outEnd = ks.outerWallEnd || 0.96;
-          if (pitS > outEnd || ((pitS > ks.innerWallEnd || pitS < (ks.innerWallStart - 0.03)) && (latOffset * ps) < (roadEdge - 0.2))) {
+          if (pitS > Math.min(0.997, wallMaxEnd + 0.005)
+            || ((pitS > wallMinEnd || pitS < wallMaxStart) && (latOffset * ps) < (roadEdge - 0.25))) {
             inPitCorridor = false;
           }
         }
@@ -4516,10 +4521,11 @@
 
         for (let ci = 0; ci < candIds.length; ci++) {
           const seg = wallSegments[candIds[ci]];
-          // 決定有效推回法向（單面牆固定朝賽道內側；雙面分隔牆依車身所屬通道決定）
+          // 決定有效推回法向（單面牆固定朝通道內側；雙面分隔牆依車體中心幾何所在側決定，絕不誤推穿牆）
           let nx = seg.nx, nz = seg.nz;
           if (seg.twoSided) {
-            if (!inPitCorridor) { nx = -nx; nz = -nz; }
+            const sideDot = (carX - seg.x0) * seg.nx + (carZ - seg.z0) * seg.nz;
+            if (sideDot < 0) { nx = -nx; nz = -nz; }
           }
 
           for (let hi = 0; hi < carHullPts.length; hi++) {
