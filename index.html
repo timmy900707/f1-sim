@@ -472,6 +472,7 @@
           <option value="spa">🇧🇪 Spa-Francorchamps (白天)</option>
           <option value="lasvegas">🇺🇸 Las Vegas Strip (街道夜賽)</option>
           <option value="monaco">🇲🇨 Circuit de Monaco (海港＋隧道)</option>
+          <option value="monza">🇮🇹 Autodromo Nazionale Monza (極速殿堂)</option>
         </select>
       </div>
 
@@ -710,7 +711,8 @@
     const TRACK_REGISTRY = {
       spa: './spa.js',
       lasvegas: './lasvegas.js',
-      monaco: './monaco.js'
+      monaco: './monaco.js',
+      monza: './monza.js'
     };
     const TRACK_PRESETS = {
       spa: {
@@ -727,6 +729,11 @@
         title: '🇲🇨 Circuit de Monaco 推薦調校',
         frontWing: 9.5, rearWing: 9.5, suspension: 3, brakeBias: 0.58, mu: 2.00, tireName: 'C5 最軟',
         note: '滿尾翼最大化低速機械與空力抓地、軟懸吊吃路緣石，2026 無 STR 區'
+      },
+      monza: {
+        title: '🇮🇹 Autodromo Nazionale Monza 推薦調校',
+        frontWing: 1.5, rearWing: 1.5, suspension: 4, brakeBias: 0.59, mu: 1.96, tireName: 'C4 偏軟',
+        note: '超低風阻極速 345+ km/h，略軟懸吊吃 T1/Roggia/Ascari 路緣石（參考 2026 Gasly 桿位）'
       }
     };
     const TRACK_STORAGE_KEY = 'f1_sim_p2_track_id';
