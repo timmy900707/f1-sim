@@ -187,7 +187,10 @@
     .ers-wrap { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 11px; }
     .ers-bg { flex: 1; height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; border: 1px solid rgba(56,189,248,0.3); }
     #ers-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.08s; }
+    #ers-bar.boost { background: linear-gradient(90deg, #ec4899, #f43f5e); }
     #ers-bar.ovt { background: linear-gradient(90deg, #f59e0b, #facc15); }
+    #ers-bar.regen { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    #ers-bar.sclip { background: linear-gradient(90deg, #ea580c, #fb923c); }
     #ers-bar.low { background: #ef4444; }
     .gear-speed { display: flex; justify-content: space-between; align-items: baseline; }
     #v-gear { font-size: 22px; font-weight: 800; color: #fff; background: #2b3344; padding: 0 8px; border-radius: 5px; }
@@ -308,9 +311,20 @@
     .mob-aux-btn.ready { background: rgba(250, 204, 21, 0.92); color: #111827; border-color: #fef08a; }
     .mob-aux-btn.active { background: rgba(2, 132, 199, 0.92); color: #fff; border-color: #7dd3fc; }
     .mob-aux-btn.ovt-on { background: rgba(245, 158, 11, 0.92); color: #111827; border-color: #fde68a; }
+    .mob-boost-btn {
+      width: 122px; height: 48px; display: flex; align-items: center; justify-content: center;
+      background: rgba(225, 29, 72, 0.34); color: #ffe4e6; border: 2px solid rgba(251, 113, 133, 0.80);
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      transition: transform 0.05s, background 0.08s;
+    }
+    .mob-boost-btn.pressed {
+      background: rgba(244, 63, 94, 0.94); color: #fff; border-color: #fda4af;
+      transform: scale(0.95); box-shadow: 0 0 16px rgba(244, 63, 94, 0.65);
+    }
+    .mob-boost-btn.empty { opacity: 0.42; }
 
     .mob-pedal {
-      width: 122px; height: 116px; border-radius: 18px;
+      width: 122px; height: 102px; border-radius: 18px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #fff;
       backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -414,14 +428,15 @@
     </div>
   </div>
 
-  <!-- Mobile Bottom Pedals & STR / OVT -->
+  <!-- Mobile Bottom Pedals & STR / OVT / BOOST -->
   <div id="mob-controls">
-    <div class="mob-side-col" style="align-items:flex-start;">
-      <button class="mob-aux-btn" id="mob-ovt">⚡ OVT</button>
+    <div class="mob-side-col" style="align-items:flex-start; gap:7px;">
+      <button class="mob-aux-btn" id="mob-ovt" style="width:122px; height:36px;">⚡ OVT</button>
+      <div class="mob-aux-btn mob-boost-btn" id="mob-boost">🔥 BOOST</div>
       <div class="mob-pedal" id="mob-brake">BRAKE<span>煞車 / 倒車</span></div>
     </div>
-    <div class="mob-side-col" style="align-items:flex-end;">
-      <button class="mob-aux-btn" id="mob-str">STR</button>
+    <div class="mob-side-col" style="align-items:flex-end; gap:8px;">
+      <button class="mob-aux-btn" id="mob-str" style="width:122px; height:44px;">STR</button>
       <div class="mob-pedal" id="mob-gas">GAS<span>油門</span></div>
     </div>
   </div>
@@ -503,7 +518,7 @@
           </select>
           <button id="btn-toggle-mob-ui" style="border-color:#34d399; color:#6ee7b7;">📱 手機版</button>
         </div>
-        <div id="hint" style="font-size:12px;"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>O</b> 超車電能｜<b>R</b> 原地｜<b>T</b> 回起點</div>
+        <div id="hint" style="font-size:12px;"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 按住增壓 Boost｜<b>O</b> 超車｜<b>R</b> 原地｜<b>T</b> 回起點</div>
       </div>
 
       <!-- 分頁 2：操控與駕駛輔助 -->
@@ -580,7 +595,7 @@
           <div class="setup-row">
             <span>2026 ERS 電量：</span>
             <select id="sel-ers-mode">
-              <option value="auto" selected>標準 (290→345退坡)</option>
+              <option value="auto" selected>標準 (自動＋按住Boost＋S-Clip)</option>
               <option value="overtake">超車 OVT (350kW→337)</option>
               <option value="harvest">省電回充 (Harvest)</option>
               <option value="off">無限電 (測試用)</option>
@@ -3141,6 +3156,9 @@
     let ersEnergyJ = ERS_CAPACITY_J;
     let ersHarvestedLapJ = 0;
     let ersClipping = false;
+    let ersSuperClipping = false;
+    let ersBoostActive = false;
+    let curMgukPowerW = 0;
 
     // 單圈與 S1 / S2 / S3 計時狀態
     let lapTime = 0, lastLap = Infinity, bestLap = Infinity, lapStarted = false;
@@ -3273,7 +3291,8 @@
       rawTiltDeg: 0,
       gyroSteer: 0,
       gas: false,
-      brake: false
+      brake: false,
+      boost: false
     };
 
     function handleDeviceMotion(e) {
@@ -3463,6 +3482,7 @@
     }
     bindTouchHold(document.getElementById('mob-gas'), (down) => { mobInput.gas = down; });
     bindTouchHold(document.getElementById('mob-brake'), (down) => { mobInput.brake = down; });
+    bindTouchHold(document.getElementById('mob-boost'), (down) => { mobInput.boost = down; });
     document.getElementById('mob-str').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleManualAero(); });
     document.getElementById('mob-ovt').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleOvertakeErs(); saveSetup(); });
 
@@ -3845,7 +3865,7 @@
       syncPitModalUI();
       pitBanner.style.display = 'none';
       curLatG = 0; curSlipDeg = 0; curGear = 1; engineRpm = RPM_IDLE; shiftTimer = 0;
-      ersEnergyJ = ERS_CAPACITY_J; ersHarvestedLapJ = 0; ersClipping = false;
+      ersEnergyJ = ERS_CAPACITY_J; ersHarvestedLapJ = 0; ersClipping = false; ersSuperClipping = false; ersBoostActive = false; curMgukPowerW = 0;
       brakeCueActive = false; autoBrakeAmt = 0;
       nearestIdx = Math.floor((((targetT % 1) + 1) % 1) * lutSize) % lutSize;
       crashFlash = 0; crashMsgTimer = 0; surfaceState = 'TRACK';
@@ -3950,13 +3970,23 @@
           brkBar.style.width = `${(Math.max(brakePedal, autoBrakeAmt) * 100).toFixed(0)}%`;
 
           const ersPct = (ersEnergyJ / ERS_CAPACITY_J) * 100;
+          const mgukKw = Math.round(curMgukPowerW / 1000);
           ersBar.style.width = `${ersPct.toFixed(1)}%`;
-          ersBar.classList.toggle('ovt', setup.ersMode === 'overtake');
-          ersBar.classList.toggle('low', ersPct < 15 && setup.ersMode !== 'off');
+          ersBar.classList.toggle('boost', ersBoostActive);
+          ersBar.classList.toggle('ovt', !ersBoostActive && setup.ersMode === 'overtake');
+          ersBar.classList.toggle('sclip', ersSuperClipping);
+          ersBar.classList.toggle('regen', !ersSuperClipping && mgukKw < -15);
+          ersBar.classList.toggle('low', !ersSuperClipping && mgukKw >= -15 && ersPct < 15 && setup.ersMode !== 'off');
           if (setup.ersMode === 'off') {
             vErs.textContent = 'INF'; vErs.style.color = '#94a3b8';
+          } else if (ersBoostActive) {
+            vErs.textContent = `BOOST ${Math.round(ersPct)}%`; vErs.style.color = '#fb7185';
+          } else if (ersSuperClipping) {
+            vErs.textContent = `S-CLIP ${Math.round(ersPct)}%`; vErs.style.color = '#fb923c';
           } else if (ersClipping) {
-            vErs.textContent = 'CLIP'; vErs.style.color = '#f87171';
+            vErs.textContent = 'CLIP 0%'; vErs.style.color = '#f87171';
+          } else if (mgukKw < -15) {
+            vErs.textContent = `+${-mgukKw}kW ${Math.round(ersPct)}%`; vErs.style.color = '#4ade80';
           } else if (setup.ersMode === 'overtake') {
             vErs.textContent = `OVT ${Math.round(ersPct)}%`; vErs.style.color = '#facc15';
           } else {
@@ -4010,7 +4040,19 @@
         if (ms) ms.textContent = Math.round(kmh);
         if (mst) mst.textContent = `KM/H · ${pitLimiterOn ? 'PIT 80' : surfaceState}`;
         if (mlap) mlap.textContent = formatTime(lapTime);
-        if (mers) mers.textContent = setup.ersMode === 'off' ? 'ERS INF' : `ERS ${Math.round((ersEnergyJ / ERS_CAPACITY_J) * 100)}%`;
+        if (mers) {
+          const pct = Math.round((ersEnergyJ / ERS_CAPACITY_J) * 100);
+          const mKw = Math.round(curMgukPowerW / 1000);
+          if (setup.ersMode === 'off') { mers.textContent = 'ERS INF'; mers.style.color = '#94a3b8'; }
+          else if (ersBoostActive) { mers.textContent = `🔥 BOOST ${pct}%`; mers.style.color = '#fb7185'; }
+          else if (ersSuperClipping) { mers.textContent = `⚡ S-CLIP ${pct}%`; mers.style.color = '#fb923c'; }
+          else if (ersClipping) { mers.textContent = 'CLIP 0%'; mers.style.color = '#f87171'; }
+          else if (mKw < -15) { mers.textContent = `♻️ +${-mKw}kW ${pct}%`; mers.style.color = '#4ade80'; }
+          else if (setup.ersMode === 'overtake') { mers.textContent = `⚡ OVT ${pct}%`; mers.style.color = '#facc15'; }
+          else { mers.textContent = `ERS ${pct}%`; mers.style.color = '#38bdf8'; }
+        }
+        const mboost = document.getElementById('mob-boost');
+        if (mboost) mboost.classList.toggle('empty', setup.ersMode !== 'off' && ersEnergyJ <= 1000);
         if (mrpm) mrpm.style.width = rpmBar.style.width;
         if (mstr) {
           mstr.classList.toggle('ready', curAeroState === 'READY');
@@ -4077,7 +4119,7 @@
         crashVignette.style.boxShadow = 'inset 0 0 90px rgba(225, 6, 0, 0)';
       }
 
-      if (m === 'drive') hintEl.innerHTML = '<b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>O</b> 超車電能｜<b>R</b> 原地｜<b>T</b> 回起點';
+      if (m === 'drive') hintEl.innerHTML = '<b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 按住增壓 Boost｜<b>O</b> 超車｜<b>R</b> 原地｜<b>T</b> 回起點';
       else if (m === 'car') hintEl.textContent = '自動跑圈（依即時 SI 物理求解）｜Space 暫停';
       else if (m === 'walk') hintEl.textContent = 'W / S 前後漫步（Shift 加速）｜Space 暫停';
       else hintEl.textContent = '滑鼠左鍵旋轉｜右鍵平移｜滾輪縮放';
@@ -4172,7 +4214,7 @@
       return Math.max(-Iz * 12, Math.min(Iz * 12, espTorque));
     }
 
-    function stepFreeCarPhysics(dt, throttleKey, brakeKey, steerTarget) {
+    function stepFreeCarPhysics(dt, throttleKey, brakeKey, steerTarget, boostKey = false) {
       // 1. 柔和踏板壓力（讓按鍵／手機觸控有漸進感，不會一按就 100% 鎖死）
       const thrRate = throttleKey ? 14 : 20;
       const brkRate = brakeKey ? 11 : 22;
@@ -4424,7 +4466,11 @@
       // 10. 縱向驅動 / 2026 ERS 充放電 / 煞車平衡 / 倒車
       let fLong = 0;
       curTotalPowerW = 0;
+      curMgukPowerW = 0;
+      const prevSClip = ersSuperClipping;
       ersClipping = false;
+      ersSuperClipping = false;
+      ersBoostActive = false;
       const fRoll = 0.015 * totalNormal * Math.sign(vLong);
       const fGrade = setup.mass * G * sinThetaCar;
       const fSurf = setup.mass * surfaceDrag * Math.sign(vLong);
@@ -4456,6 +4502,7 @@
           const addJ = Math.min(regenW * dt, ERS_CAPACITY_J - ersEnergyJ, ERS_HARVEST_LAP_CAP_J - ersHarvestedLapJ);
           ersEnergyJ += addJ;
           ersHarvestedLapJ += addJ;
+          if (addJ > 0) curMgukPowerW = -regenW;
         }
 
         const fEngBrk = 500 + 0.10 * engineRpm;
@@ -4468,21 +4515,60 @@
           const shiftFactor = shiftTimer > 0 ? 0.35 : 1.0;
           const pIce = getIcePowerW(engineRpm) * effThrottle * shiftFactor;
 
-          // 2026 MGU-K 電池放電
+          // 2026 MGU-K 電池系統：省電巡航自動部署 ＋ 按住 Boost 350kW 滿噴 ＋ 直道尾端 Super Clipping 反抽充電
           let pMguk = 0;
-          const mgukCap = getMgukPowerCapW(vLong, setup.ersMode) * effThrottle;
+          const vKmh = vLong * 3.6;
+          const wantBoost = !!(boostKey && setup.ersMode !== 'off' && ersEnergyJ > 1000 && vKmh >= 50);
+          const canHarvestMore = (ersEnergyJ < ERS_CAPACITY_J * 0.97 && ersHarvestedLapJ < ERS_HARVEST_LAP_CAP_J);
+
           if (setup.ersMode === 'off') {
             pMguk = getMgukPowerCapW(vLong, 'auto') * effThrottle;
-          } else if (mgukCap > 0) {
-            if (ersEnergyJ > 1000) {
-              pMguk = mgukCap;
+            curMgukPowerW = pMguk;
+          } else if (wantBoost) {
+            // 手動按住 Boost：直接拉滿 350 kW（超車模式一路撐到 337 km/h，標準模式 290→345 km/h）
+            const boostCap = getMgukPowerCapW(vLong, setup.ersMode === 'overtake' ? 'overtake' : 'auto') * effThrottle;
+            if (boostCap > 0) {
+              ersBoostActive = true;
+              pMguk = boostCap;
               ersEnergyJ = Math.max(0, ersEnergyJ - pMguk * dt);
+              curMgukPowerW = pMguk;
+            }
+          } else {
+            // 檢查是否觸發 2026 Super Clipping（帶遲滯區間防閃爍：過 326 km/h 啟動回充，降至 314 km/h 才解除）
+            const hiThresh = prevSClip ? 314 : 326;
+            const loBatThresh = prevSClip ? 265 : 278;
+            const harvThresh = prevSClip ? 245 : 258;
+            const triggerSClip = canHarvestMore && effThrottle > 0.85 && setup.ersMode !== 'overtake' && (
+              vKmh > hiThresh ||
+              (ersEnergyJ < ERS_CAPACITY_J * 0.12 && vKmh > loBatThresh) ||
+              (setup.ersMode === 'harvest' && vKmh > harvThresh)
+            );
+            if (triggerSClip) {
+              ersSuperClipping = true;
+              const scDrawW = Math.min(230000, pIce * 0.56);
+              const addJ = Math.min(scDrawW * dt, ERS_CAPACITY_J - ersEnergyJ, ERS_HARVEST_LAP_CAP_J - ersHarvestedLapJ);
+              ersEnergyJ += addJ;
+              ersHarvestedLapJ += addJ;
+              pMguk = -scDrawW; // 負出力：馬達變成發電機，直道尾速微微掉 6~10 km/h 順便快速補血
+              curMgukPowerW = -scDrawW;
             } else {
-              ersClipping = true; // 電量耗盡，僅剩 400 kW 內燃機！
+              // 平常未按 Boost：標準模式使用 58% 巡航省電部署，留電給出彎 Boost；OVT 模式則自動全開
+              const baseCap = getMgukPowerCapW(vLong, setup.ersMode) * effThrottle;
+              const deployFrac = (setup.ersMode === 'auto') ? 0.58 : 1.0;
+              const mgukCap = baseCap * deployFrac;
+              if (mgukCap > 0) {
+                if (ersEnergyJ > 1000) {
+                  pMguk = mgukCap;
+                  ersEnergyJ = Math.max(0, ersEnergyJ - pMguk * dt);
+                  curMgukPowerW = pMguk;
+                } else {
+                  ersClipping = true; // 電量耗盡，僅剩 400 kW 內燃機！
+                }
+              }
             }
           }
 
-          curTotalPowerW = pIce + pMguk;
+          curTotalPowerW = Math.max(0, pIce + pMguk);
           const fDriveRaw = curTotalPowerW / Math.max(vLong, 5.0);
           const rearLatRatio = Math.min(0.95, Math.abs(fLatR) / Math.max(1, fMaxR));
 
@@ -4509,6 +4595,7 @@
           const addJ = Math.min(coastRegenW * dt, ERS_CAPACITY_J - ersEnergyJ, ERS_HARVEST_LAP_CAP_J - ersHarvestedLapJ);
           ersEnergyJ += addJ;
           ersHarvestedLapJ += addJ;
+          if (addJ > 0) curMgukPowerW = -coastRegenW;
         }
         fLong = -fDrag - fRoll - fEng - fGrade - fSurf - fScrub;
       }
@@ -4767,11 +4854,13 @@
 
           const subSteps = 4;
           const subDt = delta / subSteps;
+          const boostBtn = !!(keys['KeyB'] || mobInput.boost);
           for (let s = 0; s < subSteps; s++) {
-            stepFreeCarPhysics(subDt, throttle, brake, steerTarget);
+            stepFreeCarPhysics(subDt, throttle, brake, steerTarget, boostBtn);
           }
 
-          brakeLightMat.color.setHex((brake || autoBrakeAmt > 0.1) ? 0xff1e1e : (ersClipping ? 0xef4444 : 0x440000));
+          const ersFlashOn = ((ersSuperClipping || ersClipping) && Math.floor(elapsedAnim * 10) % 2 === 0);
+          brakeLightMat.color.setHex((brake || autoBrakeAmt > 0.1) ? 0xff1e1e : (ersFlashOn ? 0xff3b30 : 0x440000));
           pushTelemetry(false);
 
           // 動態車體動畫：四輪滾動＋前輪轉向＋可動 Straight Mode 尾翼＋過彎微側傾／煞車點頭
