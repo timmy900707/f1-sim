@@ -1555,12 +1555,13 @@
       const ctx = c.getContext('2d');
       if (theme.isStreet) {
         const isMon = (config.id === 'monaco');
+        const isNtu = (config.id === 'ntu');
         ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 512, 128);
-        ctx.fillStyle = isMon ? '#b91c1c' : '#dc2626'; ctx.fillRect(0, 6, 168, 66);
-        ctx.fillStyle = '#ffffff'; ctx.font = '900 27px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(isMon ? 'MONACO GP' : 'LAS VEGAS', 84, 48);
-        ctx.fillStyle = isMon ? '#065f46' : '#059669'; ctx.fillRect(172, 6, 168, 66);
-        ctx.fillStyle = isMon ? '#facc15' : '#ffffff'; ctx.fillText(isMon ? 'ROLEX' : 'HEINEKEN', 256, 48);
+        ctx.fillStyle = isNtu ? '#1d4ed8' : (isMon ? '#b91c1c' : '#dc2626'); ctx.fillRect(0, 6, 168, 66);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 26px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(isNtu ? 'NTU GP 🇹🇼' : (isMon ? 'MONACO GP' : 'LAS VEGAS'), 84, 48);
+        ctx.fillStyle = isNtu ? '#0f6a3b' : (isMon ? '#065f46' : '#059669'); ctx.fillRect(172, 6, 168, 66);
+        ctx.fillStyle = isNtu ? '#fde047' : (isMon ? '#facc15' : '#ffffff'); ctx.fillText(isNtu ? 'TAIPEI 2026' : (isMon ? 'ROLEX' : 'HEINEKEN'), 256, 48);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(344, 6, 168, 66);
         ctx.fillStyle = isMon ? '#f8fafc' : '#fde047'; ctx.fillText(isMon ? 'TAG HEUER' : 'PIRELLI', 428, 48);
         // 底部金屬防撞護欄（Armco）或混凝土防撞基座
