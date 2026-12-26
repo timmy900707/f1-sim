@@ -92,12 +92,12 @@
 
     /* Steering & Grip live bar (both desktop & mobile) */
     #steer-grip-hud {
-      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 4px;
-      background: rgba(12, 17, 26, 0.74); backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      padding: 6px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
-      pointer-events: none; z-index: 12; min-width: 210px;
+      position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: rgba(12, 17, 26, 0.68); backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      padding: 4px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.14);
+      pointer-events: none; z-index: 12; min-width: 190px;
     }
     .sg-track {
       position: relative; width: 180px; height: 7px; background: rgba(255,255,255,0.14);
@@ -345,7 +345,7 @@
     body.mobile-ui #aero-alert { top: 56px; font-size: 11.5px; padding: 4px 12px; }
     body.mobile-ui #brake-alert { top: 86px; font-size: 12px; padding: 4px 14px; }
     body.mobile-ui #pit-banner { top: 114px; font-size: 11px; padding: 4px 12px; }
-    body.mobile-ui #steer-grip-hud { bottom: max(14px, env(safe-area-inset-bottom, 14px)); min-width: 175px; padding: 5px 10px; }
+    body.mobile-ui #steer-grip-hud { bottom: max(4px, env(safe-area-inset-bottom, 4px)); min-width: 155px; padding: 3px 9px; }
     body.mobile-ui .sg-track, body.mobile-ui .sg-grip-row { width: 150px; }
 
     /* Mobile Start / Gyro Permission Overlay */
@@ -3123,49 +3123,49 @@
     tCamPodGrp.add(tCamStem, tCamBar);
     carVisual.add(engineCover, airbox, airIntake, sharkFin, tCamPodGrp);
 
-    // ===== 實心 3D 碳纖維 Halo（以真實 3D 曲線 TubeGeometry 打造，完美往前包覆並斜接前中柱！）=====
+    // ===== 實心 3D 碳纖維 Halo（Monoposto 級紮實管徑，完美往前包覆並斜接前中柱！）=====
     const haloHoopCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.295, 0.67, -0.24),
-      new THREE.Vector3(-0.315, 0.84,  0.02),
-      new THREE.Vector3(-0.270, 0.905, 0.30),
-      new THREE.Vector3( 0.000, 0.920, 0.54),
-      new THREE.Vector3( 0.270, 0.905, 0.30),
-      new THREE.Vector3( 0.315, 0.84,  0.02),
-      new THREE.Vector3( 0.295, 0.67, -0.24)
+      new THREE.Vector3(-0.295, 0.69, -0.24),
+      new THREE.Vector3(-0.320, 0.87,  0.04),
+      new THREE.Vector3(-0.275, 0.920, 0.32),
+      new THREE.Vector3( 0.000, 0.935, 0.54),
+      new THREE.Vector3( 0.275, 0.920, 0.32),
+      new THREE.Vector3( 0.320, 0.87,  0.04),
+      new THREE.Vector3( 0.295, 0.69, -0.24)
     ]);
-    const haloRing = new THREE.Mesh(new THREE.TubeGeometry(haloHoopCurve, 32, 0.027, 10, false), carbonMat);
+    const haloRing = new THREE.Mesh(new THREE.TubeGeometry(haloHoopCurve, 36, 0.032, 12, false), carbonMat);
     const haloPillarCurve = new THREE.LineCurve3(
-      new THREE.Vector3(0, 0.585, 0.64),
-      new THREE.Vector3(0, 0.920, 0.54)
+      new THREE.Vector3(0, 0.590, 0.64),
+      new THREE.Vector3(0, 0.935, 0.54)
     );
-    const haloPillar = new THREE.Mesh(new THREE.TubeGeometry(haloPillarCurve, 6, 0.021, 10, false), carbonMat);
+    const haloPillar = new THREE.Mesh(new THREE.TubeGeometry(haloPillarCurve, 6, 0.023, 10, false), carbonMat);
     carVisual.add(haloRing, haloPillar);
 
-    // ===== 車手小人（白紅鈴鹿賽車服＋Verstappen 安全帽＋握方向盤同步轉動的雙手）=====
+    // ===== 車手小人（真實半躺低坐姿：T-Cam 剛好從頭頂看進去，完整露出方向盤 LCD 與轉動雙手！）=====
     const driverHeadGrp = new THREE.Group();
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), helmetMat);
-    helmet.position.set(0, 0.755, -0.10);
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.142, 20, 16), helmetMat);
+    helmet.position.set(0, 0.700, -0.12);
     helmet.rotation.y = Math.PI * 0.5;
     const visor = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.150, 0.150, 0.070, 16, 1, true, -0.78, 1.56),
+      new THREE.CylinderGeometry(0.147, 0.147, 0.068, 16, 1, true, -0.78, 1.56),
       visorMat
     );
-    visor.position.set(0, 0.762, -0.10);
-    const hansCollar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 6, 14), carbonMat);
+    visor.position.set(0, 0.706, -0.12);
+    const hansCollar = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.022, 6, 14), carbonMat);
     hansCollar.rotation.x = Math.PI * 0.45;
-    hansCollar.position.set(0, 0.635, -0.10);
+    hansCollar.position.set(0, 0.585, -0.12);
     driverHeadGrp.add(helmet, visor, hansCollar);
     carVisual.add(driverHeadGrp);
 
     // 賽車服軀幹＋左右紅條紋肩部（獨立群組：車內視角自動隱藏，避免擋到鏡頭）
     const driverBodyGrp = new THREE.Group();
-    const driverTorso = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.22, 0.20), suitWhiteMat);
-    driverTorso.position.set(0, 0.52, -0.10);
+    const driverTorso = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.21, 0.20), suitWhiteMat);
+    driverTorso.position.set(0, 0.49, -0.12);
     [-1, 1].forEach((side) => {
-      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.074, 10, 8), suitWhiteMat);
-      sh.position.set(side * 0.17, 0.575, -0.08);
-      const st = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.13, 0.11), suitStripeMat);
-      st.position.set(side * 0.202, 0.555, -0.08);
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), suitWhiteMat);
+      sh.position.set(side * 0.17, 0.545, -0.10);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.12, 0.11), suitStripeMat);
+      st.position.set(side * 0.200, 0.530, -0.10);
       driverBodyGrp.add(sh, st);
     });
     driverBodyGrp.add(driverTorso);
@@ -3173,8 +3173,8 @@
 
     // ===== F1 蝴蝶方向盤＋即時發光 LCD 儀表板＋跟隨旋轉的紅白雙手（100% 懸空於中空座艙內，零穿模！）=====
     const steerWheelPivot = new THREE.Group();
-    steerWheelPivot.position.set(0, 0.640, 0.34);
-    steerWheelPivot.rotation.x = -0.28; // 面向車手眼睛微仰角
+    steerWheelPivot.position.set(0, 0.675, 0.36);
+    steerWheelPivot.rotation.x = -0.32; // 面向車手眼睛與 T-Cam 的理想仰角
     carVisual.add(steerWheelPivot);
 
     // 方向盤本體（蝴蝶造型＋左右橡膠握把＋紅藍黃旋鈕）
@@ -3227,8 +3227,8 @@
     const armL = makeArmMesh();
     const armR = makeArmMesh();
     carVisual.add(armL, armR);
-    const shoulderPosL = new THREE.Vector3( 0.175, 0.565, -0.075);
-    const shoulderPosR = new THREE.Vector3(-0.175, 0.565, -0.075);
+    const shoulderPosL = new THREE.Vector3( 0.172, 0.545, -0.095);
+    const shoulderPosR = new THREE.Vector3(-0.172, 0.545, -0.095);
     const _handLocalL = new THREE.Vector3(), _handLocalR = new THREE.Vector3();
     const _armMid = new THREE.Vector3(), _armDir = new THREE.Vector3(), _zAxis = new THREE.Vector3(0, 0, 1);
 
@@ -5773,8 +5773,9 @@
           for (let fi = 0; fi < frontWheelPivots.length; fi++) frontWheelPivots[fi].rotation.y = visSteer;
           const targetFlapRot = curAeroState === 'ACTIVE' ? -0.04 : -0.40;
           rwFlap.rotation.x += (targetFlapRot - rwFlap.rotation.x) * Math.min(1, 14 * delta);
-          const targetBodyRoll = Math.max(-0.045, Math.min(0.045, curLatG * 0.011));
-          const targetBodyPitch = Math.max(-0.025, Math.min(0.025, -lastLongAccel * 0.0007));
+          const targetBodyRoll = Math.max(-0.032, Math.min(0.032, curLatG * 0.008));
+          // F1 懸吊極硬：將加減速俯仰壓回真實微幅（±0.28°），徹底消除加速時車頭後仰的浮動感
+          const targetBodyPitch = Math.max(-0.005, Math.min(0.005, -lastLongAccel * 0.00018));
           carVisual.rotation.z += (targetBodyRoll - carVisual.rotation.z) * Math.min(1, 10 * delta);
           carVisual.rotation.x += (targetBodyPitch - carVisual.rotation.x) * Math.min(1, 10 * delta);
 
@@ -5831,8 +5832,10 @@
           carRoot.updateMatrixWorld(true);
           updateDriverArms(steerInput * 1.95);
 
-          const baseFov = camView === 'cockpit' ? 68 : (camView === 'tcam' ? 66 : 55);
-          const targetFov = baseFov + Math.min(1, spd / FOV_REF_SPEED) * (camView === 'chase' ? 14 : 10);
+          // 固定焦段車載鏡頭（T-Cam 48° 對齊 Monoposto 構圖，僅留極微幅 +1.8° 速度感，絕不再加速後仰拉遠！）
+          const baseFov = camView === 'cockpit' ? 60 : (camView === 'tcam' ? 48 : 55);
+          const fovBoost = camView === 'chase' ? 14 : 1.8;
+          const targetFov = baseFov + Math.min(1, spd / FOV_REF_SPEED) * fovBoost;
           curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
           if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
 
@@ -5844,21 +5847,23 @@
             );
             lookTarget.set(carX + smoothCamDir.x * 24, carY + smoothCamDir.y * 24 + 1.05, carZ + smoothCamDir.z * 24);
           } else if (camView === 'tcam') {
-            // 真 F1 車頂轉播視角 (TV Pod)：完美收進白紅安全帽頂、完整前拱 Halo、雙手方向盤、後照鏡與兩顆前輪！
-            const camLocal = new THREE.Vector3(shakeX * 0.25, 1.38 + shakeY * 0.30, -0.92);
-            const lookLocal = new THREE.Vector3(0, 0.25, 13.0);
-            camera.position.copy(camLocal.applyMatrix4(carRoot.matrixWorld));
-            lookTarget.copy(lookLocal.applyMatrix4(carRoot.matrixWorld));
+            // Monoposto 級貼近車頂轉播視角 (TV Pod)：直接鎖死在 carVisual 剛體上（零加速後仰）
+            // 畫面構圖：底部白紅安全帽頂 → 上方清晰發光方向盤＋雙手 → 寬闊厚實 Halo 拱框 → 兩側巨大前輪與後照鏡！
+            const camLocal = new THREE.Vector3(shakeX * 0.18, 1.13 + shakeY * 0.22, -0.60);
+            const lookLocal = new THREE.Vector3(0, 0.34, 4.2);
+            camera.position.copy(camLocal.applyMatrix4(carVisual.matrixWorld));
+            lookTarget.copy(lookLocal.applyMatrix4(carVisual.matrixWorld));
           } else {
-            // 真駕駛艙視角 (Cockpit)：真實車手眼高，正上方完整實心 Halo 拱框、正下方無遮擋發光方向盤＋雙手！
-            const camLocal = new THREE.Vector3(shakeX * 0.16, 0.81 + shakeY * 0.22, -0.06);
-            const lookLocal = new THREE.Vector3(0, 0.66, 16.0);
-            camera.position.copy(camLocal.applyMatrix4(carRoot.matrixWorld));
-            lookTarget.copy(lookLocal.applyMatrix4(carRoot.matrixWorld));
+            // 真駕駛艙視角 (Cockpit)：直接鎖死在 carVisual 剛體上，無加速後仰，方向盤與雙手完全清晰
+            const camLocal = new THREE.Vector3(shakeX * 0.14, 0.80 + shakeY * 0.18, -0.06);
+            const lookLocal = new THREE.Vector3(0, 0.70, 18.0);
+            camera.position.copy(camLocal.applyMatrix4(carVisual.matrixWorld));
+            lookTarget.copy(lookLocal.applyMatrix4(carVisual.matrixWorld));
           }
           camera.lookAt(lookTarget);
-          // 過彎輕微鏡頭傾角，強化速度與側向 G 力臨場感
-          const targetCamRoll = Math.max(-0.04, Math.min(0.04, -curLatG * 0.008));
+          // 過彎輕微鏡頭傾角（車載鏡頭減半，保持車體剛性臨場感）
+          const rollScale = camView === 'chase' ? 0.008 : 0.0025;
+          const targetCamRoll = Math.max(-0.04, Math.min(0.04, -curLatG * rollScale));
           camRollSmooth += (targetCamRoll - camRollSmooth) * (1 - Math.exp(-8 * delta));
           camera.rotation.z += camRollSmooth;
         } else if (mode === 'walk') {
@@ -5896,7 +5901,8 @@
           if (!camReady) { smoothCamDir.copy(curTan); camReady = true; }
           else smoothCamDir.lerp(curTan, 1 - Math.exp(-(camView === 'cockpit' ? 16 : 9) * delta)).normalize();
 
-          const targetFov = (camView === 'cockpit' ? 60 : 55) + Math.min(1, speedMps / FOV_REF_SPEED) * 14;
+          const baseAutoFov = camView === 'cockpit' ? 60 : (camView === 'tcam' ? 48 : 55);
+          const targetFov = baseAutoFov + Math.min(1, speedMps / FOV_REF_SPEED) * (camView === 'chase' ? 14 : 1.8);
           curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
           if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
 
@@ -5906,11 +5912,11 @@
             camera.position.set(curPos.x - smoothCamDir.x * 9.5, curPos.y - smoothCamDir.y * 9.5 + 3.0, curPos.z - smoothCamDir.z * 9.5);
             lookTarget.set(curPos.x + smoothCamDir.x * 22, curPos.y + smoothCamDir.y * 22 + 1.2, curPos.z + smoothCamDir.z * 22);
           } else if (camView === 'tcam') {
-            camera.position.copy(new THREE.Vector3(0, 1.38, -0.92).applyMatrix4(carRoot.matrixWorld));
-            lookTarget.copy(new THREE.Vector3(0, 0.25, 13.0).applyMatrix4(carRoot.matrixWorld));
+            camera.position.copy(new THREE.Vector3(0, 1.13, -0.60).applyMatrix4(carVisual.matrixWorld));
+            lookTarget.copy(new THREE.Vector3(0, 0.34, 4.2).applyMatrix4(carVisual.matrixWorld));
           } else {
-            camera.position.copy(new THREE.Vector3(0, 0.81, -0.06).applyMatrix4(carRoot.matrixWorld));
-            lookTarget.copy(new THREE.Vector3(0, 0.66, 16.0).applyMatrix4(carRoot.matrixWorld));
+            camera.position.copy(new THREE.Vector3(0, 0.80, -0.06).applyMatrix4(carVisual.matrixWorld));
+            lookTarget.copy(new THREE.Vector3(0, 0.70, 18.0).applyMatrix4(carVisual.matrixWorld));
           }
           camera.lookAt(lookTarget);
         } else {
