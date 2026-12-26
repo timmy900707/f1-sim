@@ -515,18 +515,18 @@ export function buildTrackData() {
   // =========================================================================
   function createBannerTex(text, bgHex, fgHex, accHex) {
     const c = document.createElement('canvas');
-    c.width = 512; c.height = 128;
+    c.width = 1024; c.height = 160;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 512, 128);
+    ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 1024, 160);
     if (accHex) {
       ctx.fillStyle = accHex;
-      ctx.fillRect(0, 0, 512, 12);
-      ctx.fillRect(0, 116, 512, 12);
+      ctx.fillRect(0, 0, 1024, 14);
+      ctx.fillRect(0, 146, 1024, 14);
     }
     ctx.fillStyle = fgHex;
-    ctx.font = '900 40px -apple-system, sans-serif';
+    ctx.font = '900 54px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 66);
+    ctx.fillText(text, 512, 82, 920);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -575,10 +575,17 @@ export function buildTrackData() {
     const dm = new THREE.Object3D();
 
     // 1. HISTORIC HIGH-SPEED BANKING (Sopraelevata Nord & Sud) + SERRAGLIO OVERPASS BRIDGE
-    const bankPts = [[-525.4,10.24,-191.7,0.48],[-515.0,11.88,-229.5,0.48],[-507.7,12.44,-250.3,0.48],[-492.5,13.42,-286.3,0.48],[-480.3,13.42,-307.4,0.48],[-465.4,13.44,-329.5,0.48],[-445.1,13.46,-355.7,0.48],[-424.0,13.48,-377.4,0.48],[-403.9,13.5,-394.0,0.48],[-381.8,13.51,-409.6,0.48],[-356.2,13.54,-425.0,0.48],[-335.1,13.54,-435.6,0.48],[-296.5,13.56,-451.0,0.48],[-275.2,13.56,-456.9,0.48],[-261.4,13.56,-459.8,0.48],[-261.4,13.56,-459.8,0.52],[-255.8,13.56,-460.8,0.52],[-250.5,13.56,-461.5,0.52],[-245.2,13.56,-462.2,0.52],[-239.0,13.16,-462.7,0.52],[-232.8,13.29,-463.2,0.52],[-228.2,13.29,-463.4,0.52],[-228.2,13.29,-463.4,0.52],[-228.2,13.29,-463.4,0.52],[-213.9,13.54,-463.7,0.52],[-202.8,13.65,-463.4,0.52],[-187.8,13.88,-462.6,0.52],[-177.2,14.09,-461.5,0.52],[-162.7,14.19,-459.4,0.52],[-148.9,14.37,-456.8,0.52],[-134.0,14.46,-453.5,0.52],[-115.2,14.61,-448.6,0.52],[-102.2,14.67,-445.0,0.52],[-90.6,14.79,-441.3,0.52],[-79.8,14.79,-437.4,0.52],[-69.2,14.84,-432.9,0.52],[-56.3,14.88,-426.7,0.52],[-43.8,14.92,-420.2,0.52],[-28.5,13.15,-411.5,0.52],[-17.2,14.03,-404.3,0.52],[-9.4,14.99,-398.5,0.52],[-2.8,15.96,-393.1,0.52],[8.8,17.91,-382.4,0.52],[16.7,19.12,-374.5,0.52],[27.6,20.26,-362.7,0.52],[27.6,20.26,-362.7,0.0],[41.4,20.26,-346.5,0.0],[41.4,20.26,-346.5,0.0],[41.4,20.26,-346.5,0.42],[54.8,18.53,-329.3,0.42],[69.0,15.22,-305.5,0.42],[78.4,13.17,-283.3,0.42],[96.9,14.84,-239.5,0.42],[111.1,14.28,-151.0,0.42],[110.7,13.29,-72.5,0.42],[110.7,13.29,-72.5,0.42],[110.7,10.99,-72.5,0.0],[104.0,9.51,12.7,0.0],[96.7,6.39,73.3,0.0],[26.9,3.87,651.1,0.0],[-1.7,3.7,893.0,0.0],[-5.8,3.15,931.2,0.0],[-8.4,2.97,946.7,0.0],[-9.9,2.78,953.8,0.0],[-9.9,2.78,953.8,0.0],[-9.9,4.08,953.8,0.48],[-17.9,3.33,1003.5,0.48],[-40.0,2.53,1083.7,0.48],[-74.3,2.4,1155.9,0.48],[-125.2,2.24,1222.8,0.48],[-200.0,2.16,1268.7,0.48],[-273.5,2.06,1294.2,0.48],[-349.1,2.01,1298.8,0.48],[-349.1,2.01,1298.8,0.48],[-349.1,2.01,1298.8,0.45],[-391.7,2.0,1295.9,0.45],[-391.7,2.0,1295.9,0.45],[-391.7,2.0,1295.9,0.4],[-446.0,2.01,1282.5,0.4],[-479.7,2.01,1266.0,0.4],[-511.1,2.03,1245.8,0.4],[-538.0,2.05,1223.6,0.4],[-565.7,2.09,1197.4,0.4],[-587.9,2.15,1169.8,0.4],[-604.8,2.21,1142.1,0.4],[-619.4,2.28,1118.3,0.4],[-633.2,2.4,1073.8,0.4],[-640.9,2.47,1044.6,0.4],[-647.9,2.59,1010.6,0.4],[-649.1,2.69,976.1,0.4],[-649.6,2.75,945.0,0.4],[-649.0,2.8,909.4,0.4],[-649.0,2.8,909.4,0.4]];
-    const bPos = [], bUv = [], bIdx = [];
-    const halfBW = 7.2;
+    // Solid 3D elevated concrete ribbon (232 dense points, 100% above terrain, smoothly leveled into Serraglio Bridge)
+    const bankPts = [[-525.4,11.24,-191.7,0.48],[-521.93,11.78,-204.3,0.48],[-518.47,12.29,-216.9,0.48],[-515.0,12.73,-229.5,0.48],[-511.35,13.12,-239.9,0.48],[-507.7,13.46,-250.3,0.48],[-502.63,13.76,-262.3,0.48],[-497.57,14.04,-274.3,0.48],[-492.5,14.24,-286.3,0.48],[-486.4,14.36,-296.85,0.48],[-480.3,14.41,-307.4,0.48],[-472.85,14.43,-318.45,0.48],[-465.4,14.44,-329.5,0.48],[-458.63,14.45,-338.23,0.48],[-451.87,14.45,-346.97,0.48],[-445.1,14.48,-355.7,0.48],[-434.55,14.57,-366.55,0.48],[-424.0,14.79,-377.4,0.48],[-413.95,15.2,-385.7,0.48],[-403.9,15.77,-394.0,0.48],[-392.85,16.41,-401.8,0.48],[-381.8,16.75,-409.6,0.48],[-369.0,17.04,-417.3,0.48],[-356.2,17.27,-425.0,0.48],[-345.65,17.43,-430.3,0.48],[-335.1,17.55,-435.6,0.48],[-322.23,17.65,-440.73,0.48],[-309.37,17.73,-445.87,0.48],[-296.5,17.78,-451.0,0.48],[-285.85,17.81,-453.95,0.482],[-275.2,17.86,-456.9,0.489],[-261.4,17.91,-459.8,0.5],[-255.8,17.93,-460.8,0.511],[-250.5,17.92,-461.5,0.518],[-245.2,17.75,-462.2,0.52],[-239.0,17.67,-462.7,0.52],[-232.8,17.71,-463.2,0.52],[-228.2,17.84,-463.4,0.52],[-213.9,18.02,-463.7,0.52],[-202.8,18.23,-463.4,0.52],[-187.8,18.43,-462.6,0.52],[-177.2,18.61,-461.5,0.52],[-162.7,18.8,-459.4,0.52],[-148.9,18.98,-456.8,0.52],[-134.0,19.16,-453.5,0.52],[-124.6,19.26,-451.05,0.52],[-115.2,19.34,-448.6,0.52],[-102.2,19.41,-445.0,0.52],[-90.6,19.46,-441.3,0.52],[-79.8,19.49,-437.4,0.52],[-69.2,19.46,-432.9,0.52],[-56.3,19.37,-426.7,0.52],[-43.8,19.23,-420.2,0.52],[-36.15,18.8,-415.85,0.52],[-28.5,18.26,-411.5,0.52],[-17.2,17.98,-404.3,0.505],[-9.4,18.23,-398.5,0.424],[-2.8,19.05,-393.1,0.312],[8.8,20.09,-382.4,0.093],[16.7,20.9,-374.5,0.008],[22.15,21.44,-368.6,0.0],[27.6,21.44,-362.7,0.0],[34.5,21.44,-354.6,0.0],[41.4,21.44,-346.5,0.0],[48.1,21.44,-337.9,0.0],[54.8,20.51,-329.3,0.031],[61.9,19.29,-317.4,0.162],[69.0,17.9,-305.5,0.322],[73.7,16.82,-294.4,0.409],[78.4,16.38,-283.3,0.42],[84.57,16.51,-268.7,0.42],[90.73,16.87,-254.1,0.42],[96.9,16.99,-239.5,0.42],[99.27,17.05,-224.75,0.42],[101.63,17.09,-210.0,0.42],[104.0,17.13,-195.25,0.42],[106.37,17.18,-180.5,0.419],[108.73,17.21,-165.75,0.415],[111.1,17.22,-151.0,0.4],[111.02,17.03,-135.3,0.373],[110.94,16.82,-119.6,0.335],[110.86,16.61,-103.9,0.294],[110.78,16.4,-88.2,0.253],[110.7,16.18,-72.5,0.213],[109.58,15.96,-58.3,0.176],[108.47,15.75,-44.1,0.14],[107.35,15.53,-29.9,0.105],[106.23,15.33,-15.7,0.071],[105.12,15.18,-1.5,0.039],[104.0,15.06,12.7,0.016],[102.17,14.95,27.85,0.004],[100.35,13.69,43.0,0.001],[98.53,12.84,58.15,0.0],[96.7,12.46,73.3,0.0],[94.81,12.32,88.92,0.0],[92.93,12.23,104.53,0.0],[91.04,12.12,120.15,0.0],[89.15,11.97,135.76,0.0],[87.27,11.72,151.38,0.0],[85.38,11.46,167.0,0.0],[83.49,11.19,182.61,0.0],[81.61,10.88,198.23,0.0],[79.72,10.54,213.85,0.0],[77.84,9.6,229.46,0.0],[75.95,8.84,245.08,0.0],[74.06,8.28,260.69,0.0],[72.18,7.83,276.31,0.0],[70.29,7.42,291.93,0.0],[68.4,7.03,307.54,0.0],[66.52,6.69,323.16,0.0],[64.63,6.42,338.78,0.0],[62.74,6.24,354.39,0.0],[60.86,6.12,370.01,0.0],[58.97,6.03,385.62,0.0],[57.08,5.96,401.24,0.0],[55.2,5.89,416.86,0.0],[53.31,5.82,432.47,0.0],[51.42,5.76,448.09,0.0],[49.54,5.69,463.71,0.0],[47.65,5.62,479.32,0.0],[45.76,5.55,494.94,0.0],[43.88,5.51,510.55,0.0],[41.99,5.49,526.17,0.0],[40.11,5.52,541.79,0.0],[38.22,5.59,557.4,0.0],[36.33,5.67,573.02,0.0],[34.45,5.76,588.64,0.0],[32.56,5.86,604.25,0.0],[30.67,5.96,619.87,0.0],[28.79,6.06,635.48,0.0],[26.9,6.18,651.1,0.0],[25.11,6.29,666.22,0.0],[23.32,6.39,681.34,0.0],[21.54,6.49,696.46,0.0],[19.75,6.59,711.58,0.0],[17.96,6.7,726.69,0.0],[16.17,6.82,741.81,0.0],[14.39,6.95,756.93,0.0],[12.6,7.09,772.05,0.0],[10.81,7.24,787.17,0.0],[9.02,7.39,802.29,0.0],[7.24,7.54,817.41,0.0],[5.45,7.67,832.52,0.0],[3.66,7.78,847.64,0.0],[1.88,7.86,862.76,0.0],[0.09,7.92,877.88,0.0],[-1.7,7.94,893.0,0.0],[-3.07,7.96,905.73,0.0],[-4.43,8.0,918.47,0.004],[-5.8,8.14,931.2,0.027],[-8.4,8.41,946.7,0.09],[-9.9,8.81,953.8,0.186],[-11.9,9.29,966.22,0.281],[-13.9,9.57,978.65,0.356],[-15.9,9.7,991.08,0.412],[-17.9,9.69,1003.5,0.452],[-21.58,9.58,1016.87,0.472],[-25.27,9.4,1030.23,0.479],[-28.95,9.19,1043.6,0.48],[-32.63,8.96,1056.97,0.48],[-36.32,8.71,1070.33,0.48],[-40.0,8.48,1083.7,0.48],[-46.86,8.23,1098.14,0.48],[-53.72,7.98,1112.58,0.48],[-60.58,7.71,1127.02,0.48],[-67.44,7.46,1141.46,0.48],[-74.3,7.26,1155.9,0.48],[-82.78,7.11,1167.05,0.48],[-91.27,6.99,1178.2,0.48],[-99.75,6.89,1189.35,0.48],[-108.23,6.82,1200.5,0.48],[-116.72,6.79,1211.65,0.48],[-125.2,6.84,1222.8,0.48],[-137.67,6.94,1230.45,0.48],[-150.13,7.07,1238.1,0.48],[-162.6,7.19,1245.75,0.48],[-175.07,7.31,1253.4,0.48],[-187.53,7.42,1261.05,0.48],[-200.0,7.52,1268.7,0.48],[-214.7,7.6,1273.8,0.48],[-229.4,7.65,1278.9,0.48],[-244.1,7.65,1284.0,0.48],[-258.8,7.62,1289.1,0.48],[-273.5,7.57,1294.2,0.479],[-288.62,7.5,1295.12,0.477],[-303.74,7.41,1296.04,0.474],[-318.86,7.3,1296.96,0.471],[-333.98,7.17,1297.88,0.467],[-349.1,7.04,1298.8,0.46],[-363.3,6.89,1297.83,0.45],[-377.5,6.73,1296.87,0.439],[-391.7,6.58,1295.9,0.428],[-405.27,6.45,1292.55,0.42],[-418.85,6.33,1289.2,0.413],[-432.43,6.21,1285.85,0.407],[-446.0,6.1,1282.5,0.403],[-457.23,6.0,1277.0,0.401],[-468.47,5.91,1271.5,0.4],[-479.7,5.82,1266.0,0.4],[-490.17,5.71,1259.27,0.4],[-500.63,5.6,1252.53,0.4],[-511.1,5.5,1245.8,0.4],[-520.07,5.4,1238.4,0.4],[-529.03,5.3,1231.0,0.4],[-538.0,5.21,1223.6,0.4],[-547.23,5.12,1214.87,0.4],[-556.47,5.05,1206.13,0.4],[-565.7,4.99,1197.4,0.4],[-573.1,4.92,1188.2,0.4],[-580.5,4.83,1179.0,0.4],[-587.9,4.72,1169.8,0.4],[-593.53,4.59,1160.57,0.4],[-599.17,4.44,1151.33,0.4],[-604.8,4.26,1142.1,0.4],[-612.1,4.07,1130.2,0.4],[-619.4,3.86,1118.3,0.4],[-624.0,3.66,1103.47,0.4],[-628.6,3.51,1088.63,0.4],[-633.2,3.45,1073.8,0.4],[-637.05,3.45,1059.2,0.4],[-640.9,3.47,1044.6,0.4],[-643.23,3.51,1033.27,0.4],[-645.57,3.55,1021.93,0.4],[-647.9,3.59,1010.6,0.4],[-648.3,3.62,999.1,0.4],[-648.7,3.66,987.6,0.4],[-649.1,3.69,976.1,0.4],[-649.35,3.72,960.55,0.4],[-649.6,3.75,945.0,0.4],[-649.4,3.77,933.13,0.4],[-649.2,3.78,921.27,0.4],[-649.0,3.8,909.4,0.4]];
+    const topPos = [], topUv = [], topIdx = [];
+    const wallPos = [], wallIdx = [];
+    const botPos = [], botIdx = [];
+    const halfBW = 6.6;
+    const deckThick = 1.35;
     let bDist = 0;
+
+    // Precompute cross-section corners (L=outer high edge, R=inner low edge)
+    const bCols = [];
     for (let i = 0; i < bankPts.length; i++) {
       const [x, y, z, tilt] = bankPts[i];
       const pPrev = bankPts[Math.max(0, i - 1)];
@@ -589,43 +596,115 @@ export function buildTrackData() {
       if (i > 0) bDist += Math.hypot(x - pPrev[0], z - pPrev[2]);
       const dyBank = Math.sin(tilt) * halfBW;
       const dxBank = Math.cos(tilt) * halfBW;
-      const base = bPos.length / 3;
-      bPos.push(
-        x - rx * dxBank, y + dyBank, z - rz * dxBank,
-        x + rx * dxBank, y - dyBank, z + rz * dxBank
-      );
-      bUv.push(0, bDist / 16, 1, bDist / 16);
-      if (i > 0) bIdx.push(base - 2, base - 1, base, base - 1, base + 1, base);
-    }
-    const bGeo = new THREE.BufferGeometry();
-    bGeo.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
-    bGeo.setAttribute('uv', new THREE.Float32BufferAttribute(bUv, 2));
-    bGeo.setIndex(bIdx); bGeo.computeVertexNormals();
-    grp.add(new THREE.Mesh(bGeo, new THREE.MeshLambertMaterial({ map: createConcreteBankingTex(), side: THREE.DoubleSide })));
 
-    // Dedicated Serraglio Historic Overpass Bridge Span directly over the track (t ~ 0.617, 7.5m clear headroom!)
+      const lx = x - rx * dxBank, ly = y + dyBank, lz = z - rz * dxBank;
+      const rxP = x + rx * dxBank, ry = y - dyBank, rzP = z + rz * dxBank;
+      const base = topPos.length / 3;
+      // Top concrete roadway (upward-facing normals!)
+      topPos.push(lx, ly, lz, rxP, ry, rzP);
+      topUv.push(0, bDist / 16, 1, bDist / 16);
+      if (i > 0) topIdx.push(base - 2, base - 1, base, base - 1, base + 1, base);
+
+      // Underside soffit (deckThick below top surface, properly lit downward-facing normals)
+      const bBase = botPos.length / 3;
+      botPos.push(lx, ly - deckThick, lz, rxP, ry - deckThick, rzP);
+      if (i > 0) botIdx.push(bBase - 2, bBase, bBase - 1, bBase - 1, bBase, bBase + 1);
+
+      if (i > 0) {
+        const pl = bCols[i - 1];
+        // Outer concrete fascia/parapet wall (left side, outward normal)
+        const wlBase = wallPos.length / 3;
+        wallPos.push(
+          pl.lx, pl.ly + 0.55, pl.lz,   lx, ly + 0.55, lz,
+          pl.lx, pl.ly - deckThick, pl.lz, lx, ly - deckThick, lz
+        );
+        wallIdx.push(wlBase, wlBase + 2, wlBase + 1, wlBase + 1, wlBase + 2, wlBase + 3);
+
+        // Inner concrete fascia/parapet wall (right side, outward normal)
+        const wrBase = wallPos.length / 3;
+        wallPos.push(
+          pl.rxP, pl.ry + 0.45, pl.rzP,   rxP, ry + 0.45, rzP,
+          pl.rxP, pl.ry - deckThick, pl.rzP, rxP, ry - deckThick, rzP
+        );
+        wallIdx.push(wrBase, wrBase + 1, wrBase + 2, wrBase + 1, wrBase + 3, wrBase + 2);
+      }
+      bCols.push({ x, y, z, lx, ly, lz, rxP, ry, rzP, rx, rz, dist: bDist });
+    }
+
+    const topGeo = new THREE.BufferGeometry();
+    topGeo.setAttribute('position', new THREE.Float32BufferAttribute(topPos, 3));
+    topGeo.setAttribute('uv', new THREE.Float32BufferAttribute(topUv, 2));
+    topGeo.setIndex(topIdx); topGeo.computeVertexNormals();
+    grp.add(new THREE.Mesh(topGeo, new THREE.MeshLambertMaterial({ map: createConcreteBankingTex() })));
+
+    const sideConcMat = new THREE.MeshLambertMaterial({ color: 0x9ca3af, side: THREE.DoubleSide });
+    const wallGeo = new THREE.BufferGeometry();
+    wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+    wallGeo.setIndex(wallIdx); wallGeo.computeVertexNormals();
+    grp.add(new THREE.Mesh(wallGeo, sideConcMat));
+
+    const botGeo = new THREE.BufferGeometry();
+    botGeo.setAttribute('position', new THREE.Float32BufferAttribute(botPos, 3));
+    botGeo.setIndex(botIdx); botGeo.computeVertexNormals();
+    grp.add(new THREE.Mesh(botGeo, new THREE.MeshLambertMaterial({ color: 0x6b7280, side: THREE.DoubleSide })));
+
+    // Concrete viaduct support piers along the elevated banking (clear of F1 track crossing!)
+    const pierPts = [];
+    let lastPierDist = -999;
+    for (let i = 1; i < bCols.length - 1; i++) {
+      const c = bCols[i];
+      if (c.dist - lastPierDist < 28) continue;
+      // Skip directly over the modern Serraglio track (handled by dedicated wide bridge abutments!)
+      if (Math.hypot(c.x - 36.91, c.z - -351.77) < 24.0) continue;
+      lastPierDist = c.dist;
+      pierPts.push([c.lx * 0.72 + c.x * 0.28, c.ly - deckThick, c.lz * 0.72 + c.z * 0.28]);
+      pierPts.push([c.rxP * 0.72 + c.x * 0.28, c.ry - deckThick, c.rzP * 0.72 + c.z * 0.28]);
+    }
+    if (pierPts.length > 0) {
+      const pierH = 12.0;
+      const pierIM = new THREE.InstancedMesh(
+        new THREE.BoxGeometry(1.15, pierH, 1.15),
+        new THREE.MeshLambertMaterial({ color: 0x7c8594 }),
+        pierPts.length
+      );
+      pierPts.forEach(([px, pyTop, pz], idx) => {
+        dm.rotation.set(0, 0, 0);
+        dm.scale.set(1, 1, 1);
+        dm.position.set(px, pyTop - pierH * 0.5 + 0.15, pz);
+        dm.updateMatrix();
+        pierIM.setMatrixAt(idx, dm.matrix);
+      });
+      grp.add(pierIM);
+    }
+
+    // Dedicated Serraglio Historic Overpass Bridge Abutments & Heritage Signboard (exact flush alignment at t=0.617!)
     {
       const kBr = Math.floor(0.617 * lutSize) % lutSize;
-      const pBr = lutPos[kBr], tanBr = lutTan[kBr];
-      const lOut = lutLeftWall[kBr] + 3.2;
-      const rOut = lutRightWall[kBr] + 3.2;
-      const span = lOut + rOut + 6.0;
-      const hClear = 7.6;
+      const lOut = lutLeftWall[kBr] + 2.8;
+      const rOut = lutRightWall[kBr] + 2.8;
+      const span = lOut + rOut + 8.0;
+      const hClear = 7.90;
       const brGrp = new THREE.Group();
       const concMat = new THREE.MeshLambertMaterial({ color: 0xb8bec6 });
       const darkConc = new THREE.MeshLambertMaterial({ color: 0x64748b });
       const signMat = new THREE.MeshBasicMaterial({ map: createBannerTex('AUTODROMO NAZIONALE MONZA · 1922', '#065f46', '#facc15', '#dc2626') });
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 1.5, 11.5), concMat);
-      deck.position.set(0, hClear + 0.75, 0);
-      const fasciaF = new THREE.Mesh(new THREE.BoxGeometry(span - 2, 1.7, 0.35), [concMat, concMat, concMat, concMat, signMat, signMat]);
-      fasciaF.position.set(0, hClear + 1.0, -5.85);
-      const fasciaB = new THREE.Mesh(new THREE.BoxGeometry(span - 2, 1.7, 0.35), [concMat, concMat, concMat, concMat, signMat, signMat]);
-      fasciaB.position.set(0, hClear + 1.0,  5.85);
-      const pierL = new THREE.Mesh(new THREE.BoxGeometry(2.6, hClear + 1.0, 10.5), darkConc); pierL.position.set( lOut + 1.2, hClear * 0.5, 0);
-      const pierR = new THREE.Mesh(new THREE.BoxGeometry(2.6, hClear + 1.0, 10.5), darkConc); pierR.position.set(-rOut - 1.2, hClear * 0.5, 0);
+      // Structural concrete girder flush with the flat banking span (halfBW=6.6 -> depth=13.2m)
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(span, deckThick - 0.14, halfBW * 2 - 0.12), concMat);
+      deck.position.set(0, hClear + deckThick * 0.5, 0);
+      // Heritage Monza green/gold/red signboards mounted cleanly in front of deck edges (between & proud of piers!)
+      const signW = lOut + rOut - 0.6;
+      const fasciaF = new THREE.Mesh(new THREE.BoxGeometry(signW, 1.85, 0.28), [concMat, concMat, concMat, concMat, signMat, signMat]);
+      fasciaF.position.set(0, hClear + 0.98, -(halfBW + 0.24));
+      const fasciaB = new THREE.Mesh(new THREE.BoxGeometry(signW, 1.85, 0.28), [concMat, concMat, concMat, concMat, signMat, signMat]);
+      fasciaB.position.set(0, hClear + 0.98,  (halfBW + 0.24));
+      // Heavy concrete bridge abutments tucked cleanly behind the guardrails
+      const pierL = new THREE.Mesh(new THREE.BoxGeometry(3.0, hClear + 0.2, halfBW * 2 - 0.8), darkConc);
+      pierL.position.set( lOut + 1.8, hClear * 0.5, 0);
+      const pierR = new THREE.Mesh(new THREE.BoxGeometry(3.0, hClear + 0.2, halfBW * 2 - 0.8), darkConc);
+      pierR.position.set(-rOut - 1.8, hClear * 0.5, 0);
       brGrp.add(deck, fasciaF, fasciaB, pierL, pierR);
-      brGrp.position.set(pBr.x, pBr.y, pBr.z);
-      brGrp.rotation.y = Math.atan2(tanBr.x, tanBr.z) + 0.14;
+      brGrp.position.set(36.91, 12.19, -351.77);
+      brGrp.rotation.y = -0.86523;
       grp.add(brGrp);
     }
 
