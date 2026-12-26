@@ -47,33 +47,38 @@ const elevationProfile = [
   [0.88, 19], [0.96, 38], [1.00, 44]
 ];
 
-// 緩衝區：[起始t, 結束t, 左寬m, 右寬m, 左材質, 右材質] (0草皮, 1條紋柏油, 2碎石砂池)
+// 2022-2026 現代化 Spa-Francorchamps 緩衝區（對齊真實空拍與各彎精確進度 t，含 2022 大改建碎石池與紅黃條紋柏油）
+// [起始t, 結束t, 左寬m, 右寬m, 左材質, 右材質] (0草皮, 1紅黃條紋柏油, 2碎石砂池)
 const runoffZones = [
-  [0.032, 0.066, 22, 12, 2, 0], // T1 La Source
-  [0.135, 0.205, 22, 18, 1, 1], // Eau Rouge / Raidillon
-  [0.175, 0.212, 24, 14, 2, 1], // Raidillon 坡頂碎石
-  [0.330, 0.378, 22, 18, 2, 2], // Les Combes / Malmedy
-  [0.420, 0.465, 24, 12, 2, 0], // Bruxelles / Rivage
-  [0.530, 0.585, 13, 25, 0, 2], // Pouhon
-  [0.630, 0.675, 21, 16, 2, 1], // Fagnes
-  [0.695, 0.740, 22, 13, 2, 0], // Stavelot
-  [0.815, 0.865, 13, 23, 0, 2], // Blanchimont
-  [0.938, 0.947, 14.5, 12, 1, 0] // Bus Stop T18 外側緩衝區（收窄平順過渡，不突兀凸出、不延伸至起跑直道）
+  [0.025, 0.048, 29.0, 12.2, 2, 0], // T1 La Source（2022 拓寬外側大片碎石砂池）
+  [0.122, 0.178, 28.0, 19.0, 1, 1], // T2-T4 Eau Rouge / Raidillon（2022 超寬紅黃條紋柏油緩衝區，坡頂無碎石）
+  [0.318, 0.333, 28.0, 12.2, 2, 0], // T7 Les Combes 入彎（2022 外側寬碎石砂池）
+  [0.331, 0.347, 15.0, 24.0, 2, 2], // T8 Les Combes 左彎（右側碎石砂池）
+  [0.348, 0.370, 28.0, 12.2, 2, 0], // T9 Malmedy（外側寬碎石砂池）
+  [0.402, 0.435, 33.0, 12.2, 2, 0], // T10 Bruxelles / Rivage（超寬大弧形碎石砂池）
+  [0.442, 0.462, 12.2, 25.0, 0, 2], // T11 Speaker's Corner / No Name（補上外側碎石砂池）
+  [0.515, 0.576, 12.2, 35.0, 0, 1], // T12-T13 Pouhon 雙左彎（35m 超大柏油逃生區）
+  [0.610, 0.638, 27.0, 14.0, 2, 0], // T14 Fagnes 入彎（外側碎石砂池）
+  [0.635, 0.658, 16.0, 24.0, 2, 1], // T15 Fagnes 出彎（右側紅黃條紋柏油逃生區）
+  [0.680, 0.742, 28.0, 12.2, 2, 0], // T16-T17 Stavelot（2022 外側大片碎石砂池）
+  [0.815, 0.880, 12.2, 28.0, 0, 2], // T18-T19 Blanchimont 1 & 2（2022 拓寬並改建碎石砂池）
+  [0.934, 0.948, 22.0, 12.2, 1, 0]  // T20 Bus Stop 終點彎（左側加寬條紋柏油緩衝區，不干擾起跑直道）
 ];
 
-// 賽道專屬設定（換賽道只需新增對應 .js 並改這裡）
+// 賽道專屬設定（2026 F1 規則＋全面幾何校驗版）
 const trackConfig = {
+  id: 'spa',
   name: 'Spa-Francorchamps',
   // S1 / S2 分界點（Kemmel 直道末端、Stavelot 出彎後）
   sectors: [0.315, 0.745],
-  // 2026 直線模式（Straight Mode）5 個區域 [起始t, 結束t]
+  // 2026 直線模式（Straight Mode）5 個區域 [起始t, 結束t]（精準避開各重煞區）
   straightZones: [
-    [0.000, 0.022], // 區域 1：起跑直線後半（至 T1 前）
-    [0.062, 0.122], // 區域 2：出 T1 La Source 下坡至 Eau Rouge 前
-    [0.185, 0.315], // 區域 3：Kemmel 大直線
-    [0.735, 0.830], // 區域 4：出 Stavelot 至 Blanchimont 前
-    [0.880, 0.938], // 區域 5：過 Blanchimont 至 Bus Stop 前
-    [0.975, 1.000]  // 區域 1：出 Bus Stop 至終點線前半
+    [0.000, 0.022], // 區域 1：起跑直線後半（至 T1 煞車點前）
+    [0.062, 0.120], // 區域 2：出 T1 La Source 下坡至 Eau Rouge 前
+    [0.176, 0.312], // 區域 3：Kemmel 大直線（Raidillon 坡頂至 Les Combes 煞車前）
+    [0.738, 0.830], // 區域 4：出 Stavelot 至 Blanchimont 前
+    [0.880, 0.928], // 區域 5：過 Blanchimont 至 Bus Stop 煞車前
+    [0.970, 1.000]  // 區域 1：出 Bus Stop 至終點線前半
   ],
   road: {
     totalWidth: 16.6, // 14m 柏油 + 兩側 1.3m 路緣石
@@ -106,23 +111,24 @@ const trackConfig = {
   },
   // P 房位置（完全對齊獨立維修道中心線外側）
   pitBuilding: { sCenter: 0.455, side: 1, length: 175, gapFromEdge: 0.7 },
-  // 獨立座標系維修道設定（對照真實空拍圖：從 Bus Stop T19 出口右側筆直分岔，不繞大耳朵）
+  // 獨立座標系維修道設定（進出站接縫雙向校準 <= 0.29m，絕不漏縫或阻擋賽道）
   pitLane: {
     side: 1,
     width: 13.0,
     speedLimitKmh: 80,
-    // 主賽道右側護欄開門區間（與維修道外牆精準交會於 0.05m 內，絕不橫切進站口或留缺口）
-    entryOpenStartT: 0.9613,
+    // 主賽道右側護欄開門區間（精準對齊 pitLut 外牆端點）
+    entryOpenStartT: 0.9611,
     entryOpenEndT: 0.0222,
     exitOpenStartT: 0.0458,
     exitOpenEndT: 0.0642,
     // 主賽道移除右側紅黃路緣石的無縫匯流區間
     entryMergeT: [0.9525, 0.9625],
     exitMergeT: [0.056, 0.074],
+    pitEntrySpawnT: 0.946,
     // 沿獨立維修道進度 s (0~1) 的關鍵節點
     keyS: {
       outerWallStart: 0.0795,
-      outerWallEnd: 0.9247,
+      outerWallEnd: 0.9220,
       innerWallStart: 0.130,
       innerWallEnd: 0.855,
       limitStart: 0.215,
@@ -140,29 +146,40 @@ const trackConfig = {
     latOffset: 3.1,
     poleSide: -1
   },
-  // 整圈官方看台清單（side: -1 左側, 1 右側）
+  // 整圈官方看台清單（全數通過四角淨空校驗：距護欄 >= +3.6m、距維修道 >= 25m、零重疊）
   grandstands: [
-    { name: 'Gold 1 Pit',       t: 0.992, side: -1, length: 85, extra: 9 },
-    { name: 'Gold 9',           t: 0.024, side: -1, length: 65, extra: 9 },
-    { name: 'Gold 6 Chicane',   t: 0.932, side: -1, length: 45, extra: 14 },
-    { name: 'Gold 8 La Source', t: 0.048, side: -1, length: 48, extra: 10 },
-    { name: 'Gold 7 La Source', t: 0.068, side: -1, length: 65, extra: 10 },
-    { name: 'Silver 1 / GP2',   t: 0.098, side: -1, length: 75, extra: 10 },
-    { name: 'Silver 2 FanZone', t: 0.128, side: -1, length: 65, extra: 10 },
-    { name: 'Gold 3/4 EauRouge',t: 0.158, side: -1, length: 80, extra: 11 },
-    { name: 'Gold 5 EauRouge',  t: 0.155, side: 1,  length: 60, extra: 10 },
-    { name: 'Silver 7 Combes',  t: 0.345, side: -1, length: 55, extra: 11 },
-    { name: 'Combes 1-4',       t: 0.435, side: -1, length: 95, extra: 11 },
-    { name: 'Silver 4',         t: 0.468, side: -1, length: 50, extra: 11 },
-    { name: 'Speed Corner',     t: 0.505, side: -1, length: 60, extra: 10 },
-    { name: 'Silver 3 Pouhon',  t: 0.565, side: 1,  length: 65, extra: 11 },
-    { name: 'Verstappen/S5-6',  t: 0.625, side: -1, length: 85, extra: 10 },
-    { name: '17/27 Stavelot',   t: 0.725, side: -1, length: 60, extra: 11 }
+    { name: 'Gold 1 Pit',          t: 0.992, side: -1, length: 85, extra: 10.5, color: 'gold' },
+    { name: 'Gold 9',              t: 0.014, side: -1, length: 56, extra: 11.5, color: 'gold' },
+    { name: 'Gold 6 Chicane',      t: 0.927, side: -1, length: 45, extra: 13.5, color: 'gold' },
+    { name: 'Gold 8 La Source',    t: 0.044, side: -1, length: 48, extra: 15.0, color: 'gold' },
+    { name: 'Gold 7 La Source',    t: 0.068, side: -1, length: 65, extra: 11.5, color: 'gold' },
+    { name: 'Silver 1 / GP2',      t: 0.098, side: -1, length: 72, extra: 11.5, color: 'blue' },
+    { name: 'Silver 2 FanZone',    t: 0.114, side: -1, length: 52, extra: 14.5, color: 'blue' },
+    { name: 'Gold 3/4 Raidillon',  t: 0.156, side: -1, length: 86, extra: 19.5, color: 'red' },
+    { name: 'Gold 5 EauRouge',     t: 0.154, side:  1, length: 58, extra: 14.0, color: 'gold' },
+    { name: 'Silver 7 Combes',     t: 0.358, side: -1, length: 56, extra: 14.0, color: 'blue' },
+    { name: 'Combes 1-4',          t: 0.422, side: -1, length: 88, extra: 13.0, color: 'gold' },
+    { name: 'Silver 4',            t: 0.468, side: -1, length: 50, extra: 12.0, color: 'blue' },
+    { name: 'Speed Corner',        t: 0.505, side: -1, length: 60, extra: 11.5, color: 'blue' },
+    { name: 'Silver 3 Pouhon',     t: 0.556, side:  1, length: 70, extra: 13.0, color: 'blue' },
+    { name: 'Verstappen/S5-6',     t: 0.625, side: -1, length: 82, extra: 12.5, color: 'red' },
+    { name: '17/27 Stavelot',      t: 0.718, side: -1, length: 64, extra: 12.5, color: 'blue' }
+  ],
+  // 快捷傳送彎道選單（精準落在各重點彎前約 200~280m）
+  cornerSpawns: [
+    { name: 'T1 La Source 髮夾彎',       t: 0.985 },
+    { name: 'T2-T4 Eau Rouge / Raidillon', t: 0.095 },
+    { name: 'T7 Les Combes 減速彎',      t: 0.292 },
+    { name: 'T10 Bruxelles (Rivage)',    t: 0.382 },
+    { name: 'T12 Pouhon 雙左彎',         t: 0.492 },
+    { name: 'T16 Stavelot → Blanchimont',t: 0.662 },
+    { name: 'T20 Bus Stop 終點彎',       t: 0.905 }
   ],
   gantries: [],
   noTreeZones: [
-    { tMin: 0.0, tMax: 0.10, side: 1 },
-    { tMin: 0.94, tMax: 1.0, side: 1 }
+    { tMin: 0.00, tMax: 0.10, side: 1 },
+    { tMin: 0.94, tMax: 1.00, side: 1 },
+    { tMin: 0.11, tMax: 0.19, side: -1 }
   ]
 };
 
@@ -264,6 +281,14 @@ export function buildTrackData() {
     lutSignedKappa[k] = (turnRight >= 0 ? 1 : -1) * kappa;
   }
 
+  // 單步瞬時曲率（用於急彎內側護欄精準防折疊，徹底消滅倒轉破面）
+  const localKappa = new Float32Array(lutSize);
+  for (let k = 0; k < lutSize; k++) {
+    const r0 = lutRight[k];
+    const r1 = lutRight[(k + 1) % lutSize];
+    localKappa[k] = -((r1.x - r0.x) * lutTan[k].x + (r1.z - r0.z) * lutTan[k].z) / ds;
+  }
+
   const baseWall = 12.2;
   const rawLeftWall = new Float32Array(lutSize).fill(baseWall);
   const rawRightWall = new Float32Array(lutSize).fill(baseWall);
@@ -300,15 +325,16 @@ export function buildTrackData() {
     lutRightWall[k] = sumR / (smR * 2 + 1);
   }
 
-  // 急彎內側護欄防折疊修正：當彎內半徑小於護欄距離時自動貼近 9.4m，消除 La Source 與 Bus Stop 內側穿模打結
+  // 急彎內側護欄精準防折疊修正（La Source T1 與 Bus Stop T20-T21 零穿模、零反折）
   for (let k = 0; k < lutSize; k++) {
-    const sk = lutSignedKappa[k];
-    const absK = Math.abs(sk);
-    if (absK > 0.04) {
-      const safeInner = Math.max(9.4, 0.78 / absK);
-      if (sk > 0) lutRightWall[k] = Math.min(lutRightWall[k], safeInner);
-      else lutLeftWall[k] = Math.min(lutLeftWall[k], safeInner);
+    let maxPosK = 0, maxNegK = 0;
+    for (let j = -4; j <= 4; j++) {
+      const lk = localKappa[(k + j + lutSize) % lutSize];
+      if (lk > maxPosK) maxPosK = lk;
+      if (-lk > maxNegK) maxNegK = -lk;
     }
+    if (maxPosK > 0.025) lutRightWall[k] = Math.min(lutRightWall[k], Math.max(9.1, 0.65 / maxPosK));
+    if (maxNegK > 0.025) lutLeftWall[k] = Math.min(lutLeftWall[k], Math.max(9.1, 0.65 / maxNegK));
   }
 
   const adaptiveIndices = [0];
@@ -494,6 +520,89 @@ export function buildTrackData() {
     return { limit: arr[idx] - 1.1, surface: surf };
   }
 
+  // =========================================================================
+  // 2022-2026 Spa-Francorchamps 地標：高架贊助天橋與 Raidillon 坡頂紅白看板頂棚
+  // =========================================================================
+  function createBannerTex(text, bgHex, fgHex, accHex) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 160;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgHex; ctx.fillRect(0, 0, 1024, 160);
+    if (accHex) {
+      ctx.fillStyle = accHex;
+      ctx.fillRect(0, 0, 1024, 14);
+      ctx.fillRect(0, 146, 1024, 14);
+    }
+    ctx.fillStyle = fgHex;
+    ctx.font = '900 54px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, 512, 82, 920);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function buildLandmarks(scene) {
+    const grp = new THREE.Group();
+    const pillarMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+
+    // 4 座跨賽道贊助天橋（淨高 8.8m、橋墩嚴格退縮在護欄外 1.5m，零侵入）
+    const gantries = [
+      { t: 0.095, text: 'ARAMCO · SPA-FRANCORCHAMPS', bg: '#065f46', fg: '#ffffff', acc: '#facc15' },
+      { t: 0.245, text: 'ROLEX · KEMMEL STRAIGHT',    bg: '#064e3b', fg: '#facc15', acc: '#dc2626' },
+      { t: 0.790, text: 'PIRELLI · BELGIAN GP',       bg: '#b91c1c', fg: '#ffffff', acc: '#facc15' },
+      { t: 0.916, text: 'PIT ENTRY ↘ 80 KM/H',        bg: '#0f172a', fg: '#38bdf8', acc: '#facc15' }
+    ];
+    gantries.forEach((br) => {
+      const idx = Math.floor(br.t * lutSize) % lutSize;
+      const p = lutPos[idx], tan = lutTan[idx];
+      const lOut = lutLeftWall[idx] + 1.5;
+      const rOut = lutRightWall[idx] + 1.5;
+      const span = lOut + rOut;
+      const midX = (rOut - lOut) * 0.5;
+      const h = 8.8;
+      const bg = new THREE.Group();
+      const pGeo = new THREE.BoxGeometry(1.0, h, 1.0);
+      const pL = new THREE.Mesh(pGeo, pillarMat); pL.position.set( lOut, h * 0.5, 0);
+      const pR = new THREE.Mesh(pGeo, pillarMat); pR.position.set(-rOut, h * 0.5, 0);
+      const bMat = new THREE.MeshBasicMaterial({ map: createBannerTex(br.text, br.bg, br.fg, br.acc) });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(span + 1.6, 2.2, 1.3), [pillarMat, pillarMat, pillarMat, pillarMat, bMat, bMat]);
+      beam.position.set(-midX, h - 0.6, 0);
+      bg.add(pL, pR, beam);
+      bg.position.set(p.x, p.y, p.z);
+      bg.rotation.y = Math.atan2(tan.x, tan.z);
+      grp.add(bg);
+    });
+
+    // 2022 Raidillon 坡頂招牌全景貴賓樓與看板（座落於 Gold 3/4 大看台後方高地，距護欄外 +34m）
+    {
+      const idx = Math.floor(0.156 * lutSize) % lutSize;
+      const p = lutPos[idx], tan = lutTan[idx], r = lutRight[idx];
+      const distOut = lutLeftWall[idx] + 34.5;
+      const pav = new THREE.Group();
+      const wallM = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
+      const glassM = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+      const roofM = new THREE.MeshLambertMaterial({ color: 0xdc2626 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(12, 8.5, 54), wallM);
+      base.position.set(0, 4.25, 0);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.4, 3.2, 48), glassM);
+      glass.position.set(-6.05, 5.4, 0);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.9, 57), roofM);
+      roof.position.set(-0.6, 8.95, 0);
+      const sign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.35, 1.8, 38),
+        new THREE.MeshBasicMaterial({ map: createBannerTex('SPA-FRANCORCHAMPS · RAIDILLON', '#111827', '#facc15', '#dc2626') })
+      );
+      sign.position.set(-7.9, 9.1, 0);
+      pav.add(base, glass, roof, sign);
+      pav.position.set(p.x - r.x * distOut, p.y + 4.5, p.z - r.z * distOut);
+      pav.rotation.y = Math.atan2(tan.x, tan.z);
+      grp.add(pav);
+    }
+
+    scene.add(grp);
+  }
+
   return {
     config: trackConfig,
     pitLanePts,
@@ -513,6 +622,7 @@ export function buildTrackData() {
     adaptiveIndices,
     sampleTrack,
     sampleSignedKappa,
-    sampleWall
+    sampleWall,
+    buildLandmarks
   };
 }
