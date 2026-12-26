@@ -620,6 +620,7 @@
           <option value="lasvegas">🇺🇸 Las Vegas Strip (街道夜賽)</option>
           <option value="monaco">🇲🇨 Circuit de Monaco (海港＋隧道)</option>
           <option value="monza">🇮🇹 Autodromo Nazionale Monza (極速殿堂)</option>
+          <option value="ntu">🇹🇼 台灣大學大獎賽 NTU GP (白天)</option>
         </select>
       </div>
 
@@ -886,7 +887,8 @@
       spa: './spa.js',
       lasvegas: './lasvegas.js',
       monaco: './monaco.js',
-      monza: './monza.js'
+      monza: './monza.js',
+      ntu: './ntu.js'
     };
     const TRACK_PRESETS = {
       spa: {
@@ -908,6 +910,11 @@
         title: '🇮🇹 Autodromo Nazionale Monza 推薦調校',
         frontWing: 1.5, rearWing: 1.5, suspension: 4, brakeBias: 0.59, mu: 1.96, tireName: 'C4 偏軟',
         note: '超低風阻極速 345+ km/h，略軟懸吊吃 T1/Roggia/Ascari 路緣石（參考 2026 Gasly 桿位）'
+      },
+      ntu: {
+        title: '🇹🇼 台灣大學大獎賽 NTU GP 推薦調校',
+        frontWing: 6.5, rearWing: 6.5, suspension: 4, brakeBias: 0.58, mu: 2.00, tireName: 'C5 最軟',
+        note: '中高下壓兼顧總圖髮夾彎與舟山路 S 彎，基隆路大直道開 STR 照樣拉爆尾速'
       }
     };
     const TRACK_STORAGE_KEY = 'f1_sim_p2_track_id';
