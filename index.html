@@ -364,6 +364,101 @@
       box-shadow: 0 8px 28px rgba(225, 6, 0, 0.45);
     }
 
+
+    #mob-ers-strip {
+      position: absolute; bottom: 0; left: 0; height: 3.5px; width: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8); transition: width 0.08s;
+    }
+    #mob-ers-strip.boost { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+    #mob-ers-strip.ovt { background: linear-gradient(90deg, #f59e0b, #facc15); }
+    #mob-ers-strip.regen { background: linear-gradient(90deg, #16a34a, #4ade80); }
+    #mob-ers-strip.sclip { background: linear-gradient(90deg, #ea580c, #fb923c); }
+    #mob-ers-strip.low { background: #ef4444; }
+
+    #sector-toast {
+      position: absolute; top: 136px; left: 50%; transform: translateX(-50%);
+      padding: 6px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 900;
+      letter-spacing: 0.5px; display: none; pointer-events: none; z-index: 25;
+      background: rgba(15, 23, 42, 0.92); color: #fff; border: 2px solid #38bdf8;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.5); white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    #sector-toast.fast { border-color: #4ade80; color: #4ade80; }
+    #sector-toast.slow { border-color: #f87171; color: #f87171; }
+    #sector-toast.purple { border-color: #c084fc; color: #e9d5ff; background: rgba(59, 7, 100, 0.92); }
+    body.mobile-ui #sector-toast { top: 84px; font-size: 12px; padding: 4px 12px; }
+
+    #pit-go-banner {
+      position: fixed; top: 38%; left: 50%; transform: translate(-50%, -50%);
+      padding: 16px 34px; border-radius: 16px; font-size: 26px; font-weight: 900;
+      letter-spacing: 1px; display: none; pointer-events: none; z-index: 52;
+      background: rgba(22, 163, 74, 0.96); color: #fff; border: 3px solid #bbf7d0;
+      box-shadow: 0 0 40px rgba(34, 197, 94, 0.75); white-space: nowrap; text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    #pit-go-banner span { display: block; font-size: 14px; font-weight: 700; color: #dcfce7; margin-top: 2px; }
+
+    /* F1 5-Lights Start Gantry Overlay */
+    #start-lights-box {
+      position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+      background: rgba(10, 14, 22, 0.94); border: 2px solid rgba(255,255,255,0.22);
+      border-radius: 14px; padding: 12px 18px; z-index: 48; display: none;
+      flex-direction: column; align-items: center; gap: 8px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.75); pointer-events: none;
+    }
+    #start-lights-box.show { display: flex; }
+    .sl-pods { display: flex; gap: 12px; }
+    .sl-pod {
+      background: #090d16; border: 2px solid #334155; border-radius: 9px;
+      padding: 6px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .sl-bulb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #2d1216; border: 2px solid #450a0a;
+      transition: background 0.05s, box-shadow 0.05s;
+    }
+    .sl-pod.lit .sl-bulb {
+      background: #ff1e1e; border-color: #fecaca;
+      box-shadow: 0 0 16px #ff1e1e, 0 0 28px rgba(255,30,30,0.85);
+    }
+    .sl-pod.go .sl-bulb {
+      background: #22c55e; border-color: #bbf7d0;
+      box-shadow: 0 0 16px #22c55e;
+    }
+    #sl-msg { font-size: 13px; font-weight: 900; color: #f8fafc; letter-spacing: 0.6px; font-variant-numeric: tabular-nums; }
+    body.mobile-ui #start-lights-box { top: 62px; padding: 8px 12px; }
+    body.mobile-ui .sl-bulb { width: 18px; height: 18px; }
+    body.mobile-ui .sl-pods { gap: 8px; }
+
+    /* Stint Status Pill & Result Modal */
+    #stint-pill {
+      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+      padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 900;
+      background: rgba(15, 23, 42, 0.88); color: #fde047; border: 1.5px solid #f59e0b;
+      display: none; pointer-events: none; z-index: 14; white-space: nowrap; font-variant-numeric: tabular-nums;
+    }
+    body.mobile-ui #stint-pill { top: 54px; font-size: 11px; padding: 2px 10px; }
+
+    #stint-result-modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(12, 17, 28, 0.97); color: #fff; padding: 18px 22px;
+      border-radius: 16px; border: 2px solid #facc15; z-index: 65;
+      display: none; flex-direction: column; gap: 10px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.82); width: min(400px, 92vw);
+      max-height: 88vh; overflow-y: auto; font-variant-numeric: tabular-nums;
+    }
+    #stint-result-modal.show { display: flex; }
+    .sr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sr-card { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(148,163,184,0.28); border-radius: 9px; padding: 8px 10px; }
+    .sr-card span { display: block; font-size: 11px; color: #94a3b8; }
+    .sr-card b { font-size: 16px; color: #f8fafc; }
+    .sr-laps { max-height: 150px; overflow-y: auto; font-size: 12.5px; background: rgba(15,23,42,0.75); border-radius: 8px; padding: 7px 10px; }
+    .sr-lap-row { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    .sr-lap-row:last-child { border-bottom: none; }
+    .stint-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(250, 204, 21, 0.35);
+    }
+
     /* Portrait Hint Overlay */
     #portrait-overlay {
       position: fixed; inset: 0; z-index: 70;
@@ -383,6 +478,42 @@
   <div id="brake-alert">🔴 BRAKE! 減速進彎</div>
   <div id="crash-banner">💥 撞擊護欄！按住煞車可倒車脫困，或按原地重設</div>
   <div id="pit-banner">🚧 PIT LIMITER ON (80 km/h)</div>
+  <div id="stint-pill">🚦 五燈計時賽 · LAP 1/5</div>
+  <div id="sector-toast">S1 28.42s (-0.31s)</div>
+  <div id="pit-go-banner">🟢 GO! 2.34s<span>換胎完成・立即出站！</span></div>
+
+  <!-- F1 5-Lights Start Gantry Overlay -->
+  <div id="start-lights-box">
+    <div class="sl-pods">
+      <div class="sl-pod" id="sl-pod-0"><div class="sl-bulb"></div><div class="sl-bulb"></div></div>
+      <div class="sl-pod" id="sl-pod-1"><div class="sl-bulb"></div><div class="sl-bulb"></div></div>
+      <div class="sl-pod" id="sl-pod-2"><div class="sl-bulb"></div><div class="sl-bulb"></div></div>
+      <div class="sl-pod" id="sl-pod-3"><div class="sl-bulb"></div><div class="sl-bulb"></div></div>
+      <div class="sl-pod" id="sl-pod-4"><div class="sl-bulb"></div><div class="sl-bulb"></div></div>
+    </div>
+    <div id="sl-msg">準備起跑… 等紅燈全滅再踩油門！</div>
+  </div>
+
+  <!-- Start & Stint Result Modal -->
+  <div id="stint-result-modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <b id="sr-title" style="font-size:17px; color:#facc15;">🏁 五燈計時賽 完賽成績</b>
+      <span id="sr-badge" style="font-size:11px; font-weight:800; padding:2px 8px; border-radius:99px; background:#16a34a; color:#fff; display:none;">🏆 新紀錄!</span>
+    </div>
+    <div class="sr-grid">
+      <div class="sr-card"><span>總時間 / 狀態</span><b id="sr-total" style="color:#4ade80;">--:--.--</b></div>
+      <div class="sr-card"><span>起步反應 (Lights Out)</span><b id="sr-react" style="color:#38bdf8;">--.--s</b></div>
+      <div class="sr-card"><span>0 → 100 km/h</span><b id="sr-100">--.--s</b></div>
+      <div class="sr-card"><span>0 → 200 km/h</span><b id="sr-200">--.--s</b></div>
+      <div class="sr-card"><span>本次最佳單圈</span><b id="sr-best" style="color:#facc15;">--:--.--</b></div>
+      <div class="sr-card"><span>本站歷史最佳</span><b id="sr-record" style="color:#c084fc;">--:--.--</b></div>
+    </div>
+    <div class="sr-laps" id="sr-laps"></div>
+    <div style="display:flex; gap:8px;">
+      <button id="btn-sr-retry" style="flex:1; background:#e10600; border-color:#ff453a; color:#fff; font-weight:900; padding:9px;">🚦 再測一次</button>
+      <button id="btn-sr-free" style="flex:1; background:#1e293b; border-color:#475569; color:#e2e8f0; font-weight:800; padding:9px;">🆓 回自由開</button>
+    </div>
+  </div>
 
   <!-- Portrait Lock Prompt for Mobile -->
   <div id="portrait-overlay" class="enabled">
@@ -420,6 +551,7 @@
         <div id="mob-lap">0:00.00</div>
         <div id="mob-ers">ERS 100%</div>
       </div>
+      <div id="mob-ers-strip"></div>
     </div>
     <div class="mob-btn-group">
       <button class="mob-icon-btn" id="mob-btn-audio">🔇</button>
@@ -507,8 +639,9 @@
           <button id="btn-drive" class="active">4. 自己開</button>
         </div>
         <div class="row">
-          <button id="btn-tcam" class="active">跟車視角</button>
-          <button id="btn-cockpit">車內視角</button>
+          <button id="btn-chase" class="active">跟車</button>
+          <button id="btn-tcam">車頂 T-Cam</button>
+          <button id="btn-cockpit">車內</button>
           <button id="btn-pause" style="display:none;">Space 暫停</button>
           <button id="btn-reset">R 原地</button>
           <button id="btn-start" style="border-color:#38bdf8; color:#7dd3fc;">T 回起點</button>
@@ -518,7 +651,26 @@
           </select>
           <button id="btn-toggle-mob-ui" style="border-color:#34d399; color:#6ee7b7;">📱 手機版</button>
         </div>
-        <div id="hint" style="font-size:12px;"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 按住增壓 Boost｜<b>O</b> 超車｜<b>R</b> 原地｜<b>T</b> 回起點</div>
+
+        <div class="stint-box">
+          <div style="display:flex; gap:6px; align-items:center; justify-content:space-between;">
+            <span style="font-size:12.5px; font-weight:800; color:#fde047;">🚦 玩法模式：</span>
+            <div style="display:flex; gap:5px;">
+              <button id="btn-sub-free" class="active" style="padding:4px 9px; font-size:12px;">🆓 自由開</button>
+              <button id="btn-sub-stint" style="padding:4px 9px; font-size:12px;">🚦 五燈計時</button>
+            </div>
+          </div>
+          <div id="stint-controls" style="display:none; margin-top:7px; gap:6px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+            <select id="sel-stint-laps" style="flex:1; font-size:12.5px; font-weight:700;">
+              <option value="0">純測起步反應 (0→200)</option>
+              <option value="1">1 圈衝刺計時</option>
+              <option value="3">3 圈計時賽</option>
+              <option value="5" selected>5 圈計時賽</option>
+            </select>
+            <button id="btn-stint-go" style="background:#16a34a; border-color:#4ade80; color:#fff; font-weight:900; padding:5px 12px; font-size:12.5px;">🚦 開始起跑</button>
+          </div>
+        </div>
+        <div id="hint" style="font-size:12px;"><b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 增壓｜<b>O</b> 超車｜<b>C</b> 視角｜<b>R</b> 原地｜<b>T</b> 回起點</div>
       </div>
 
       <!-- 分頁 2：操控與駕駛輔助 -->
@@ -616,6 +768,13 @@
         </div>
 
         <div class="setup-box">
+          <div class="setup-row">
+            <span>賽車與車手塗裝：</span>
+            <select id="sel-livery" style="font-weight:700;">
+              <option value="rb_suzuka" selected>🇯🇵 白紅特仕 (RB21 鈴鹿)</option>
+              <option value="classic_red">🇮🇹 經典紅 (Scuderia)</option>
+            </select>
+          </div>
           <div class="setup-row">
             <span>前翼角度：<b id="lbl-fw" style="color:#facc15;">5.0</b></span>
             <input id="sl-fw" type="range" min="0" max="10" step="0.5" value="5.0">
@@ -859,7 +1018,8 @@
       tc: true,              // 防滑循跡
       engineSound: 'v8',     // 'v8' (real sample) | 'v6' | 'v10'
       volume: 0.65,          // 0.10 ~ 1.00 主音量
-      ersMode: 'auto'        // 'auto' | 'overtake' | 'harvest' | 'off'
+      ersMode: 'auto',       // 'auto' | 'overtake' | 'harvest' | 'off'
+      livery: 'rb_suzuka'    // 'rb_suzuka' | 'classic_red'
     };
 
     function saveSetup() {
@@ -1659,7 +1819,7 @@
       const steelMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
       const trimMat = new THREE.MeshLambertMaterial({ color: 0xe10600 });
       const lightBoxMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
-      const redLensMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+      window.__gantryLightMats = Array.from({ length: 5 }, () => new THREE.MeshBasicMaterial({ color: 0x3f0a0e }));
 
       // 左、右立柱：維修道側直接座落在混凝土分隔牆頂部(寬0.52m 不凸出牆面)，另一側立於護欄外側
       const leftOnPitWall  = !!(pitCfg && pitCfg.side === -1 && pitDividerDist !== null);
@@ -1687,11 +1847,15 @@
       const lensGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12);
       lensGeo.rotateX(Math.PI / 2);
       for (let i = -2; i <= 2; i++) {
+        const podIdx = i + 2;
+        const lm = window.__gantryLightMats[podIdx];
         const pod = new THREE.Mesh(podGeo, lightBoxMat);
         pod.position.set(i * 1.45, height - 1.55, 0);
-        const lTop = new THREE.Mesh(lensGeo, redLensMat); lTop.position.set(0, 0.2, -0.24);
-        const lBot = new THREE.Mesh(lensGeo, redLensMat); lBot.position.set(0, -0.2, -0.24);
-        pod.add(lTop, lBot);
+        const lTop = new THREE.Mesh(lensGeo, lm); lTop.position.set(0, 0.2, -0.24);
+        const lBot = new THREE.Mesh(lensGeo, lm); lBot.position.set(0, -0.2, -0.24);
+        const lTopB = new THREE.Mesh(lensGeo, lm); lTopB.position.set(0, 0.2, 0.24);
+        const lBotB = new THREE.Mesh(lensGeo, lm); lBotB.position.set(0, -0.2, 0.24);
+        pod.add(lTop, lBot, lTopB, lBotB);
         group.add(pod);
       }
 
@@ -2680,98 +2844,436 @@
     }
 
     // =========================================================================
-    // 5. 2026 F1 精緻賽車模型（Halo＋四輪轉動/轉向＋動態胎色環＋可動 Straight Mode 尾翼）
+    // 5. 2026 F1 精緻賽車模型（日本站白紅特仕塗裝 RB21 Suzuka＋實心 Halo＋會轉動的雙手與即時發光儀表方向盤＋後照鏡）
     // =========================================================================
     const carRoot = new THREE.Group();
     const carVisual = new THREE.Group(); // 用於微幅側傾／煞車點頭動態視覺
     carRoot.add(carVisual);
 
-    const redMat = new THREE.MeshStandardMaterial({ color: 0xd90429, metalness: 0.32, roughness: 0.30 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.2, roughness: 0.35 });
-    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.25, roughness: 0.65 });
+    // 專屬 Canvas 塗裝貼圖產生器（支援 🇯🇵 RB21 鈴鹿白紅特仕版 與 🇮🇹 經典紅）
+    function makeSidepodTex(livery) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#111827'; ctx.fillRect(0, 102, 512, 26); // 下緣碳纖維
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 96, 512, 6);   // 紅飾條
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 44px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('ORACLE', 258, 56);
+        ctx.fillStyle = '#dc2626'; ctx.font = '900 18px sans-serif';
+        ctx.fillText('ROKT', 88, 22);
+        ctx.fillStyle = '#111827'; ctx.font = '800 16px sans-serif';
+        ctx.fillText('1Password', 430, 22);
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#161920'; ctx.fillRect(0, 104, 512, 24);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 20, 512, 12);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function makeEngineCoverTex(livery) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, 512, 256);
+        // 標誌性大紅日輪弧底＋躍動紅牛剪影
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.ellipse(270, 88, 125, 76, -0.1, 0, Math.PI * 2); ctx.fill();
+        // 簡潔俐落的公牛白色負空間線條＋雙角衝鋒輪廓
+        ctx.fillStyle = '#f5f7fa';
+        ctx.beginPath(); ctx.ellipse(250, 128, 72, 28, -0.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath();
+        ctx.moveTo(175, 118); ctx.quadraticCurveTo(235, 62, 330, 74);
+        ctx.lineTo(368, 56); ctx.lineTo(352, 92);
+        ctx.quadraticCurveTo(310, 116, 288, 134);
+        ctx.lineTo(255, 126); ctx.lineTo(212, 140); ctx.closePath(); ctx.fill();
+        // HONDA 與 Red Bull 字樣
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 32px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText('HONDA', 115, 206);
+        ctx.fillStyle = '#dc2626'; ctx.font = '900 34px -apple-system, sans-serif';
+        ctx.fillText('Red Bull', 345, 212);
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 212, 512, 16);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function makeNoseTopTex(livery) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 0, 256, 512);
+        // 鼻錐紅圓底白字「1」號
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(128, 172, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 92px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('1', 128, 176);
+        // 前端雙紅牛對衝標誌＋VISA / ORACLE 小字
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(42, 336, 68, 22); ctx.fillRect(146, 336, 68, 22);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 26px sans-serif';
+        ctx.fillText('ORACLE', 128, 72);
+        ctx.fillText('VISA', 128, 285);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 466, 256, 46);
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 256, 512);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(104, 40, 48, 430);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function makeRearWingTex(livery) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#14171f'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 0, 512, 10);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 66px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Gate.io', 256, 70);
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 512, 128);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 0, 512, 16);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+      return tex;
+    }
+
+    function makeFrontEndplateTex(livery) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#14171f'; ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(0, 108, 256, 20);
+        ctx.fillStyle = '#ffffff'; ctx.font = '900 44px -apple-system, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Mobil 1', 128, 60);
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 256, 128);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 108, 256, 20);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // Verstappen 鈴鹿白紅特仕安全帽貼圖（球面展開：白底＋頭頂紅獅＋側邊紅牛＋下緣櫻花＋橘紅炫彩鏡面）
+    function makeHelmetTex(livery) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      if (livery === 'rb_suzuka') {
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, 512, 256);
+        // 頭頂幾何紅獅條紋（y = 0..64）
+        ctx.fillStyle = '#dc2626';
+        for (let x = 20; x < 512; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 6); ctx.lineTo(x + 28, 22); ctx.lineTo(x + 14, 54); ctx.lineTo(x - 6, 36); ctx.closePath(); ctx.fill();
+        }
+        ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, 54, 512, 8);
+        // 左右兩側鮮紅 Red Bull 標誌（u ≈ 0.25 與 0.75）
+        [128, 384].forEach((cx) => {
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath(); ctx.ellipse(cx, 128, 52, 22, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 22px sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText('Red Bull', cx, 168);
+        });
+        // 後腦勺 4 顆金星＋黑色 MV Logo（u ≈ 0.50）
+        ctx.fillStyle = '#d97706'; ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('★ ★ ★ ★', 256, 114);
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 28px sans-serif'; ctx.fillText('MV', 256, 146);
+        // 底部整圈紅粉櫻花彩繪（y = 184..256）
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(0, 232, 512, 24);
+        for (let i = 0; i < 24; i++) {
+          const fx = (i * 22 + 10) % 512;
+          const fy = 196 + (i % 3) * 14;
+          ctx.fillStyle = (i % 2 === 0) ? '#ef4444' : '#fda4af';
+          ctx.beginPath(); ctx.arc(fx, fy, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx, fy, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#d90429'; ctx.fillRect(0, 0, 512, 256);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(0, 108, 512, 22);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 184, 512, 18);
+      }
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf5f7fa, metalness: 0.22, roughness: 0.24 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.28, roughness: 0.28 });
+    const carbonMat = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.28, roughness: 0.60 });
     const tireRubberMat = new THREE.MeshStandardMaterial({ color: 0x1c1e24, metalness: 0.05, roughness: 0.88 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
-    const tireRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }); // 動態對應 C1~C5/Inter/Wet
-    const helmetMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.22 });
-    const visorMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.85, roughness: 0.12 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.72, roughness: 0.24 });
+    const tireRingMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
     const brakeLightMat = new THREE.MeshBasicMaterial({ color: 0x440000 });
+
+    const sidepodDecalMat = new THREE.MeshStandardMaterial({ map: makeSidepodTex(setup.livery), metalness: 0.18, roughness: 0.28 });
+    const engineDecalMat = new THREE.MeshStandardMaterial({ map: makeEngineCoverTex(setup.livery), metalness: 0.18, roughness: 0.28 });
+    const noseDecalMat = new THREE.MeshStandardMaterial({ map: makeNoseTopTex(setup.livery), metalness: 0.18, roughness: 0.26 });
+    const rwDecalMat = new THREE.MeshStandardMaterial({ map: makeRearWingTex(setup.livery), metalness: 0.25, roughness: 0.35 });
+    const fwEpDecalMat = new THREE.MeshStandardMaterial({ map: makeFrontEndplateTex(setup.livery), metalness: 0.25, roughness: 0.40 });
+    const helmetMat = new THREE.MeshStandardMaterial({ map: makeHelmetTex(setup.livery), metalness: 0.28, roughness: 0.20 });
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.88, roughness: 0.12 });
+    const suitWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.06, roughness: 0.72 });
+    const suitStripeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.10, roughness: 0.65 });
+    const gloveMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.08, roughness: 0.78 });
+    const gloveGripMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.10, roughness: 0.82 });
 
     // 碳纖維底板（2026 真實規格：寬 1.48m、長 4.08m）
     const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 4.08), carbonMat);
     floorMesh.position.set(0, 0.13, -0.04);
     carVisual.add(floorMesh);
 
-    // 主單體殼座艙＋漸縮鼻錐（總長 ~5.46m）
-    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 3.05), redMat);
+    // 主單體殼座艙＋漸縮鼻錐（頂面貼白紅 1 號與紅牛鼻錐塗裝）
+    const monocoque = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 3.05), bodyMat);
     monocoque.position.set(0, 0.40, 0.32);
-    const noseCone = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.21, 1.38), redMat);
+    const noseCone = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 0.20, 1.42),
+      [bodyMat, bodyMat, noseDecalMat, carbonMat, bodyMat, bodyMat]
+    );
     noseCone.position.set(0, 0.30, 2.38);
     noseCone.rotation.x = 0.09;
-    const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.035, 1.18), accentMat);
-    noseStripe.position.set(0, 0.42, 2.22);
-    noseStripe.rotation.x = 0.09;
-    carVisual.add(monocoque, noseCone, noseStripe);
+    const noseTopPanel = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.025, 1.05),
+      [bodyMat, bodyMat, noseDecalMat, bodyMat, bodyMat, bodyMat]
+    );
+    noseTopPanel.position.set(0, 0.615, 1.24);
+    carVisual.add(monocoque, noseCone, noseTopPanel);
 
-    // 左右側箱（Sidepods）與散熱進氣口
+    // 左右側箱（Sidepods，側面貼 ORACLE 塗裝）與散熱進氣口
     [-1, 1].forEach((side) => {
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.38, 2.18), redMat);
+      const pod = new THREE.Mesh(
+        new THREE.BoxGeometry(0.40, 0.38, 2.18),
+        [sidepodDecalMat, sidepodDecalMat, bodyMat, carbonMat, bodyMat, bodyMat]
+      );
       pod.position.set(side * 0.50, 0.38, -0.42);
-      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.23, 0.11), carbonMat);
-      intake.position.set(side * 0.50, 0.41, 0.66);
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 1.65), accentMat);
-      stripe.position.set(side * 0.71, 0.44, -0.42);
-      carVisual.add(pod, intake, stripe);
+      const intake = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.22, 0.11), carbonMat);
+      intake.position.set(side * 0.50, 0.42, 0.66);
+      // 左右賽車後照鏡（車內視角 & T-Cam 兩側清楚可見！）
+      const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.04), carbonMat);
+      mirrorStem.position.set(side * 0.41, 0.64, 0.56);
+      const mirrorPod = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.075, 0.09), bodyMat);
+      mirrorPod.position.set(side * 0.50, 0.68, 0.56);
+      const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.055), new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.92, roughness: 0.08 }));
+      mirrorGlass.position.set(side * 0.50, 0.68, 0.513);
+      mirrorGlass.rotation.y = Math.PI;
+      carVisual.add(pod, intake, mirrorStem, mirrorPod, mirrorGlass);
     });
 
-    // 引擎蓋、進氣頂箱（Airbox）與鯊魚鰭（Shark Fin）
-    const engineCover = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.38, 1.85), redMat);
+    // 引擎蓋（兩側貼紅牛＋HONDA塗裝）、進氣頂箱（Airbox）與鯊魚鰭（Shark Fin）
+    const engineCover = new THREE.Mesh(
+      new THREE.BoxGeometry(0.50, 0.38, 1.85),
+      [engineDecalMat, engineDecalMat, bodyMat, carbonMat, bodyMat, bodyMat]
+    );
     engineCover.position.set(0, 0.62, -1.02);
-    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.80), redMat);
+    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.30, 0.80), bodyMat);
     airbox.position.set(0, 0.87, -0.42);
     const airIntake = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.20, 0.10), carbonMat);
     airIntake.position.set(0, 0.89, -0.02);
-    const sharkFin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 1.18), redMat);
+    const sharkFin = new THREE.Mesh(
+      new THREE.BoxGeometry(0.04, 0.34, 1.18),
+      [engineDecalMat, engineDecalMat, accentMat, bodyMat, bodyMat, bodyMat]
+    );
     sharkFin.position.set(0, 0.87, -1.38);
     // T-Cam 攝影機支架（2026 車高含 T-Cam ~1.12m）
     const tCamStem = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.11), carbonMat);
     tCamStem.position.set(0, 1.06, -0.40);
-    const tCamBar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.09), accentMat);
+    const tCamBar = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.045, 0.09), carbonMat);
     tCamBar.position.set(0, 1.13, -0.40);
     carVisual.add(engineCover, airbox, airIntake, sharkFin, tCamStem, tCamBar);
 
-    // 駕駛艙＋車手安全帽＋立體 Halo 保護框
-    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.23, 1.00), carbonMat);
-    cockpitTub.position.set(0, 0.58, 0.08);
-    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 14, 12), helmetMat);
-    helmet.position.set(0, 0.72, -0.10);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.13), visorMat);
-    visor.position.set(0, 0.74, 0.01);
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.032, 8, 20, Math.PI), carbonMat);
+    // 駕駛艙內壁＋實心黑碳纖 Halo（不透明，真實壓迫感！）
+    const cockpitTub = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.20, 1.02), carbonMat);
+    cockpitTub.position.set(0, 0.56, 0.08);
+    [-0.27, 0.27].forEach((x) => {
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.58), bodyMat);
+      headrest.position.set(x, 0.67, -0.06);
+      carVisual.add(headrest);
+    });
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.030, 10, 24, Math.PI), carbonMat);
     haloRing.rotation.x = Math.PI / 2;
     haloRing.rotation.z = Math.PI;
-    haloRing.position.set(0, 0.79, 0.15);
-    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.27, 8), carbonMat);
-    haloPillar.position.set(0, 0.69, 0.46);
-    haloPillar.rotation.x = 0.25;
-    carVisual.add(cockpitTub, helmet, visor, haloRing, haloPillar);
+    haloRing.position.set(0, 0.84, 0.18);
+    const haloPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.28, 10), carbonMat);
+    haloPillar.position.set(0, 0.72, 0.50);
+    haloPillar.rotation.x = 0.22;
+    carVisual.add(cockpitTub, haloRing, haloPillar);
 
-    // 2026 多片式前翼＋端板（真實寬度 1.80m，較 2025 內縮 100mm）
-    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.06, 0.46), carbonMat);
+    // ===== 車手小人（白紅鈴鹿賽車服＋Verstappen 安全帽＋握方向盤同步轉動的雙手）=====
+    const driverHeadGrp = new THREE.Group();
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.148, 20, 16), helmetMat);
+    helmet.position.set(0, 0.74, -0.10);
+    helmet.rotation.y = Math.PI * 0.5;
+    const visor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.153, 0.153, 0.072, 16, 1, true, -0.78, 1.56),
+      visorMat
+    );
+    visor.position.set(0, 0.748, -0.10);
+    const hansCollar = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.024, 6, 14), carbonMat);
+    hansCollar.rotation.x = Math.PI * 0.45;
+    hansCollar.position.set(0, 0.62, -0.10);
+    driverHeadGrp.add(helmet, visor, hansCollar);
+    carVisual.add(driverHeadGrp);
+
+    // 賽車服軀幹＋左右紅條紋肩部
+    const driverTorso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.22), suitWhiteMat);
+    driverTorso.position.set(0, 0.53, -0.08);
+    [-1, 1].forEach((side) => {
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.078, 10, 8), suitWhiteMat);
+      sh.position.set(side * 0.18, 0.58, -0.06);
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.14, 0.12), suitStripeMat);
+      st.position.set(side * 0.215, 0.56, -0.06);
+      carVisual.add(sh, st);
+    });
+    carVisual.add(driverTorso);
+
+    // ===== F1 蝴蝶方向盤＋即時發光 LCD 儀表板＋跟隨旋轉的紅白雙手 =====
+    const steerWheelPivot = new THREE.Group();
+    steerWheelPivot.position.set(0, 0.655, 0.34);
+    steerWheelPivot.rotation.x = -0.34; // 面向車手眼睛微仰角
+    carVisual.add(steerWheelPivot);
+
+    // 方向盤本體（蝴蝶造型＋左右橡膠握把＋紅藍黃旋鈕）
+    const swBody = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.135, 0.028), carbonMat);
+    const swGripL = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.145, 0.036), gloveGripMat); swGripL.position.set(-0.125, 0, 0.004);
+    const swGripR = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.145, 0.036), gloveGripMat); swGripR.position.set( 0.125, 0, 0.004);
+    const swDial1 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 10), accentMat);
+    swDial1.rotation.x = Math.PI / 2; swDial1.position.set(-0.045, -0.044, -0.016);
+    const swDial2 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+    swDial2.rotation.x = Math.PI / 2; swDial2.position.set(0, -0.044, -0.016);
+    const swDial3 = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 10), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    swDial3.rotation.x = Math.PI / 2; swDial3.position.set(0.045, -0.044, -0.016);
+    steerWheelPivot.add(swBody, swGripL, swGripR, swDial1, swDial2, swDial3);
+
+    // 方向盤中央即時發光 LCD 螢幕（CanvasTexture）
+    const swCanvas = document.createElement('canvas');
+    swCanvas.width = 256; swCanvas.height = 144;
+    const swCtx = swCanvas.getContext('2d');
+    const swTex = new THREE.CanvasTexture(swCanvas);
+    swTex.colorSpace = THREE.SRGBColorSpace;
+    const swScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.155, 0.088),
+      new THREE.MeshBasicMaterial({ map: swTex })
+    );
+    swScreen.position.set(0, 0.010, -0.016);
+    swScreen.rotation.y = Math.PI; // 朝向後方 (-Z) 車手眼睛！
+    steerWheelPivot.add(swScreen);
+
+    // 車手白黑手套（直接握在方向盤左右握把上，跟著方向盤一起轉！）
+    const handAnchorL = new THREE.Object3D(); handAnchorL.position.set(-0.128, -0.005, -0.012);
+    const handAnchorR = new THREE.Object3D(); handAnchorR.position.set( 0.128, -0.005, -0.012);
+    const gloveL = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.072, 0.056), gloveMat);
+    const gloveR = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.072, 0.056), gloveMat);
+    const cuffL = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.052, 0.042), gloveGripMat); cuffL.position.set(0, -0.004, -0.036);
+    const cuffR = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.052, 0.042), gloveGripMat); cuffR.position.set(0, -0.004, -0.036);
+    handAnchorL.add(gloveL, cuffL);
+    handAnchorR.add(gloveR, cuffR);
+    steerWheelPivot.add(handAnchorL, handAnchorR);
+
+    // 動態連桿式白紅條紋手臂（從肩膀一路精準連到握著方向盤轉動的手腕，絕不斷開！）
+    function makeArmMesh() {
+      const g = new THREE.Group();
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.044, 1.0, 10), suitWhiteMat);
+      cyl.rotation.x = Math.PI / 2;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.072, 0.92), suitStripeMat);
+      stripe.position.set(0, 0.008, 0);
+      g.add(cyl, stripe);
+      return g;
+    }
+    const armL = makeArmMesh();
+    const armR = makeArmMesh();
+    carVisual.add(armL, armR);
+    const shoulderPosL = new THREE.Vector3(-0.185, 0.585, -0.055);
+    const shoulderPosR = new THREE.Vector3( 0.185, 0.585, -0.055);
+    const _handLocalL = new THREE.Vector3(), _handLocalR = new THREE.Vector3(), _armMid = new THREE.Vector3();
+
+    function updateDriverArms(wheelRotZ) {
+      steerWheelPivot.rotation.z = wheelRotZ;
+      steerWheelPivot.updateMatrix();
+      // 計算左右手套在 carVisual 座標系下的精準位置，讓手臂平滑拉伸對準手腕
+      _handLocalL.copy(handAnchorL.position).add(new THREE.Vector3(0, 0, -0.04)).applyMatrix4(steerWheelPivot.matrix);
+      _handLocalR.copy(handAnchorR.position).add(new THREE.Vector3(0, 0, -0.04)).applyMatrix4(steerWheelPivot.matrix);
+      [
+        [armL, shoulderPosL, _handLocalL],
+        [armR, shoulderPosR, _handLocalR]
+      ].forEach(([arm, sh, hd]) => {
+        const len = sh.distanceTo(hd);
+        _armMid.addVectors(sh, hd).multiplyScalar(0.5);
+        arm.position.copy(_armMid);
+        arm.scale.set(1, 1, Math.max(0.15, len));
+        arm.lookAt(hd.clone().applyMatrix4(carVisual.matrixWorld));
+      });
+    }
+
+    function updateWheelDisplay(gearTxt, kmhVal, rpmVal, ersPctVal) {
+      swCtx.fillStyle = '#070b14'; swCtx.fillRect(0, 0, 256, 144);
+      // 頂部 15 顆 F1 換檔 LED 燈（綠→紅→紫）
+      const rpmFrac = Math.max(0, Math.min(1, (rpmVal - 7500) / (RPM_REDLINE - 7500)));
+      const litCount = Math.round(rpmFrac * 15);
+      for (let i = 0; i < 15; i++) {
+        const lx = 13 + i * 16.4;
+        swCtx.beginPath(); swCtx.arc(lx, 15, 5.5, 0, Math.PI * 2);
+        if (i < litCount) {
+          swCtx.fillStyle = i < 5 ? '#22c55e' : (i < 10 ? '#ef4444' : '#a855f7');
+        } else {
+          swCtx.fillStyle = '#1e293b';
+        }
+        swCtx.fill();
+      }
+      // 中央大字檔位與時速
+      swCtx.fillStyle = '#ffffff'; swCtx.font = '900 72px -apple-system, sans-serif';
+      swCtx.textAlign = 'center'; swCtx.textBaseline = 'middle';
+      swCtx.fillText(gearTxt, 68, 76);
+
+      swCtx.fillStyle = '#ff9f43'; swCtx.font = '900 42px -apple-system, sans-serif';
+      swCtx.textAlign = 'right';
+      swCtx.fillText(String(Math.round(kmhVal)), 242, 62);
+      swCtx.fillStyle = '#94a3b8'; swCtx.font = '700 16px sans-serif';
+      swCtx.fillText('KM/H', 242, 92);
+
+      // 底部 ERS 狀態與彩色進度條
+      let barCol = '#38bdf8', lbl = `ERS ${Math.round(ersPctVal)}%`;
+      if (ersBoostActive) { barCol = '#f43f5e'; lbl = `BOOST ${Math.round(ersPctVal)}%`; }
+      else if (ersSuperClipping) { barCol = '#fb923c'; lbl = `S-CLIP ${Math.round(ersPctVal)}%`; }
+      else if (ersClipping) { barCol = '#ef4444'; lbl = 'CLIP 0%'; }
+      else if (curMgukPowerW < -15000) { barCol = '#4ade80'; lbl = `REGEN ${Math.round(ersPctVal)}%`; }
+      else if (setup.ersMode === 'overtake') { barCol = '#facc15'; lbl = `OVT ${Math.round(ersPctVal)}%`; }
+
+      swCtx.fillStyle = '#1e293b'; swCtx.fillRect(14, 118, 228, 16);
+      swCtx.fillStyle = barCol; swCtx.fillRect(14, 118, 228 * Math.max(0, Math.min(1, ersPctVal / 100)), 16);
+      swCtx.fillStyle = '#ffffff'; swCtx.font = '800 13px sans-serif'; swCtx.textAlign = 'left';
+      swCtx.fillText(lbl, 18, 111);
+      swTex.needsUpdate = true;
+    }
+
+    // 2026 多片式前翼＋端板（真實寬度 1.80m，碳纖底＋紅條＋Mobil 1 端板）
+    const fwMain = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.055, 0.46), carbonMat);
     fwMain.position.set(0, 0.14, 2.74);
-    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.045, 0.22), redMat);
+    const fwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.045, 0.22), accentMat);
     fwFlap.position.set(0, 0.20, 2.57);
     fwFlap.rotation.x = 0.22;
     [-0.89, 0.89].forEach((x) => {
-      const ep = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.48), redMat);
+      const ep = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.25, 0.50),
+        [fwEpDecalMat, fwEpDecalMat, carbonMat, carbonMat, carbonMat, carbonMat]
+      );
       ep.position.set(x, 0.22, 2.74);
       carVisual.add(ep);
     });
     carVisual.add(fwMain, fwFlap);
 
-    // 2026 尾翼（主翼＋可動 Straight Mode 襟翼＋端板＋尾燈，真實寬度 ~1.12m）
+    // 2026 尾翼（主翼＋可動 Straight Mode Gate.io 襟翼＋端板＋尾燈）
     const rwMain = new THREE.Mesh(new THREE.BoxGeometry(1.10, 0.055, 0.34), carbonMat);
     rwMain.position.set(0, 0.86, -2.14);
-    const rwFlap = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.045, 0.22), redMat);
+    const rwFlap = new THREE.Mesh(
+      new THREE.BoxGeometry(1.08, 0.045, 0.24),
+      [carbonMat, carbonMat, rwDecalMat, carbonMat, rwDecalMat, rwDecalMat]
+    );
     rwFlap.position.set(0, 0.97, -2.19);
     rwFlap.rotation.x = -0.38;
     const rwPillar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.42, 0.22), carbonMat);
@@ -2791,7 +3293,7 @@
     function makeWheel(isFront, side) {
       const wRadius = isFront ? 0.352 : 0.355;
       const wWidth = isFront ? 0.28 : 0.375;
-      const pivotX = side * (0.95 - wWidth * 0.5); // 外緣精準對齊 ±0.95m (1.90m 總車寬)
+      const pivotX = side * (0.95 - wWidth * 0.5);
       const pivot = new THREE.Group();
       pivot.position.set(pivotX, wRadius, isFront ? 1.75 : -1.65);
 
@@ -2815,13 +3317,32 @@
       wheelMeshes.push(spinGrp);
       if (isFront) frontWheelPivots.push(pivot);
 
-      // 碳纖維上下懸吊連桿
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.038, 0.09), carbonMat);
-      strut.position.set(side * 0.44, wRadius, isFront ? 1.75 : -1.65);
-      carVisual.add(strut);
+      // 雙層碳纖維上下懸吊連桿（車內與 T-Cam 看前輪懸吊超逼真）
+      const strutLow = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.032, 0.08), carbonMat);
+      strutLow.position.set(side * 0.44, wRadius - 0.09, isFront ? 1.75 : -1.65);
+      const strutHi = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.030, 0.07), carbonMat);
+      strutHi.position.set(side * 0.44, wRadius + 0.11, isFront ? 1.72 : -1.62);
+      carVisual.add(strutLow, strutHi);
     }
     makeWheel(true, -1); makeWheel(true, 1);
     makeWheel(false, -1); makeWheel(false, 1);
+
+    function applyLivery(liv) {
+      const isRB = (liv !== 'classic_red');
+      bodyMat.color.setHex(isRB ? 0xf5f7fa : 0xd90429);
+      accentMat.color.setHex(isRB ? 0xdc2626 : 0xfacc15);
+      visorMat.color.setHex(isRB ? 0xea580c : 0x0ea5e9);
+      suitWhiteMat.color.setHex(isRB ? 0xf1f5f9 : 0xd90429);
+      suitStripeMat.color.setHex(isRB ? 0xdc2626 : 0xfacc15);
+      gloveMat.color.setHex(isRB ? 0xe2e8f0 : 0xd90429);
+      sidepodDecalMat.map = makeSidepodTex(liv); sidepodDecalMat.needsUpdate = true;
+      engineDecalMat.map = makeEngineCoverTex(liv); engineDecalMat.needsUpdate = true;
+      noseDecalMat.map = makeNoseTopTex(liv); noseDecalMat.needsUpdate = true;
+      rwDecalMat.map = makeRearWingTex(liv); rwDecalMat.needsUpdate = true;
+      fwEpDecalMat.map = makeFrontEndplateTex(liv); fwEpDecalMat.needsUpdate = true;
+      helmetMat.map = makeHelmetTex(liv); helmetMat.needsUpdate = true;
+    }
+    applyLivery(setup.livery);
 
     function syncTireCompoundColor() {
       const mu = setup.mu;
@@ -3008,6 +3529,22 @@
       } catch (_) {}
     }
 
+    function playToneBeep(freq = 540, dur = 0.14, vol = 0.14) {
+      if (!audioSys.enabled || !audioSys.ready || !audioSys.ctx) return;
+      try {
+        const ctx = audioSys.ctx;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol * (setup.volume || 0.65), now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + dur + 0.02);
+      } catch (_) {}
+    }
+
     function updateAudioFeedback(rpm, thr, slipRatio, spdAbs, surf) {
       if (!audioSys.ready || !audioSys.ctx) return;
       const now = audioSys.ctx.currentTime;
@@ -3107,7 +3644,7 @@
     // =========================================================================
     // 6. Phase 2 自由世界座標、8 速自動變速箱、ERS 電池與介面綁定
     // =========================================================================
-    let mode = 'drive', camView = 'tcam', paused = false;
+    let mode = 'drive', camView = 'chase', paused = false;
     let walkT = 0, carT = 0, prevAutoSpeed = lutSpeedMps[0];
     const keys = {};
 
@@ -3144,7 +3681,7 @@
         leftW: pitLut.leftW[bestI], rightW: pitLut.rightW[bestI], y: p.y
       };
     }
-    let pitMenuOpen = false, pitServiceTimer = 0, pitTotalRoll = 2.3, pitPendingMu = null, pitCooldown = 0, pitStatusText = '';
+    let pitMenuOpen = false, pitServiceTimer = 0, pitElapsed = 0, pitTotalRoll = 2.3, pitPendingMu = null, pitCooldown = 0, pitStatusText = '', pitGoTimer = 0;
 
     // 8 速自動變速箱狀態
     let curGear = 1;       // 1~8（0=N, -1=R）
@@ -3169,6 +3706,171 @@
       { text: '--', state: 'none' },
       { text: '--', state: 'none' }
     ];
+
+    // 各站歷史最佳單圈與五燈計時紀錄（自動存進 localStorage）
+    const RECORDS_KEY = 'f1_sim_p2_records_v1';
+    let trackRecords = {};
+    try { trackRecords = JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}') || {}; } catch (_) { trackRecords = {}; }
+    if (!trackRecords[activeTrackId]) trackRecords[activeTrackId] = { bestLap: null, stints: {} };
+    if (typeof trackRecords[activeTrackId].bestLap === 'number' && isFinite(trackRecords[activeTrackId].bestLap)) {
+      bestLap = trackRecords[activeTrackId].bestLap;
+    }
+    function saveRecords() {
+      try { localStorage.setItem(RECORDS_KEY, JSON.stringify(trackRecords)); } catch (_) {}
+    }
+
+    // 分段 Delta 浮動提示（手機＆電腦同步清楚看到）
+    let sectorToastTimer = 0;
+    function showSectorToast(text, cls = '') {
+      const el = document.getElementById('sector-toast');
+      if (!el) return;
+      el.textContent = text;
+      el.className = cls;
+      el.style.display = 'block';
+      sectorToastTimer = 2.6;
+    }
+
+    // ===== 獨立「五燈起跑與圈數計時賽 (Start & Stint)」狀態機 =====
+    const stint = {
+      subMode: 'free',         // 'free' | 'stint'
+      targetLaps: 5,           // 0 = 純測起步(0-200), 1/3/5 = 圈數計時
+      phase: 'idle',           // 'idle' | 'lights' | 'running' | 'finished'
+      lightsLit: 0,
+      lightTimer: 0,
+      goDelay: 1.0,
+      jumpStart: false,
+      jumpLockTimer: 0,
+      penaltySec: 0,
+      goTime: 0,
+      runElapsed: 0,
+      reactionSec: null,
+      t100: null,
+      t200: null,
+      completedLaps: 0,
+      lapTimes: [],
+      stintBestLap: Infinity
+    };
+
+    function setGantryLights(count, greenFlash = false) {
+      const mats = window.__gantryLightMats || [];
+      for (let i = 0; i < 5; i++) {
+        const pod = document.getElementById(`sl-pod-${i}`);
+        if (pod) {
+          pod.classList.toggle('lit', !greenFlash && i < count);
+          pod.classList.toggle('go', greenFlash);
+        }
+        if (mats[i]) {
+          mats[i].color.setHex(greenFlash ? 0x22c55e : (i < count ? 0xff1e1e : 0x3f0a0e));
+        }
+      }
+    }
+
+    function setDriveSubMode(sub) {
+      stint.subMode = sub;
+      document.getElementById('btn-sub-free').classList.toggle('active', sub === 'free');
+      document.getElementById('btn-sub-stint').classList.toggle('active', sub === 'stint');
+      document.getElementById('stint-controls').style.display = (sub === 'stint') ? 'flex' : 'none';
+      if (sub === 'free') {
+        stint.phase = 'idle';
+        setGantryLights(0, false);
+        document.getElementById('start-lights-box').classList.remove('show');
+        document.getElementById('stint-pill').style.display = 'none';
+        document.getElementById('stint-result-modal').classList.remove('show');
+      }
+    }
+
+    function startFiveLightsSequence() {
+      if (mode !== 'drive') setMode('drive');
+      setDriveSubMode('stint');
+      stint.targetLaps = parseInt(document.getElementById('sel-stint-laps').value, 10) || 0;
+      document.getElementById('stint-result-modal').classList.remove('show');
+      if (mobInput.active) setMobSettingsOpen(false);
+
+      resetDriveCar(true); // 歸位 P1 發車格
+      stint.phase = 'lights';
+      stint.lightsLit = 0;
+      stint.lightTimer = 0.65;
+      stint.goDelay = 0.45 + Math.random() * 1.90;
+      stint.jumpStart = false;
+      stint.jumpLockTimer = 0;
+      stint.penaltySec = 0;
+      stint.runElapsed = 0;
+      stint.reactionSec = null;
+      stint.t100 = null;
+      stint.t200 = null;
+      stint.completedLaps = 0;
+      stint.lapTimes = [];
+      stint.stintBestLap = Infinity;
+
+      setGantryLights(0, false);
+      const box = document.getElementById('start-lights-box');
+      const msg = document.getElementById('sl-msg');
+      box.classList.add('show');
+      msg.textContent = '準備起跑… 等紅燈全滅再踩油門！';
+      msg.style.color = '#f8fafc';
+      updateStintPill();
+    }
+
+    function updateStintPill() {
+      const pill = document.getElementById('stint-pill');
+      if (!pill) return;
+      if (stint.subMode !== 'stint' || stint.phase === 'idle') {
+        pill.style.display = 'none'; return;
+      }
+      pill.style.display = 'block';
+      if (stint.targetLaps === 0) {
+        const rTxt = stint.reactionSec !== null ? `反應 ${stint.reactionSec.toFixed(2)}s` : '等待起跑';
+        pill.textContent = `🚦 純測起步 (0→200) · ${rTxt}`;
+      } else {
+        const curL = Math.min(stint.targetLaps, stint.completedLaps + 1);
+        const penTxt = stint.penaltySec > 0 ? ` (+${stint.penaltySec}s)` : '';
+        pill.textContent = `🚦 五燈計時 · LAP ${curL}/${stint.targetLaps} · ${formatTime(stint.runElapsed)}${penTxt}`;
+      }
+    }
+
+    function finishStintRun() {
+      stint.phase = 'finished';
+      document.getElementById('start-lights-box').classList.remove('show');
+      updateStintPill();
+      playToneBeep(880, 0.22, 0.16);
+
+      const rec = trackRecords[activeTrackId];
+      const stintKey = `laps_${stint.targetLaps}`;
+      const totalWithPen = stint.runElapsed + stint.penaltySec;
+      let isNewRec = false;
+
+      if (stint.targetLaps === 0) {
+        const prevBest200 = rec.stints['0_200'];
+        if (stint.t200 !== null && (!prevBest200 || stint.t200 < prevBest200)) {
+          rec.stints['0_200'] = stint.t200; isNewRec = true; saveRecords();
+        }
+        document.getElementById('sr-title').textContent = '🚦 起步加速測試完成！';
+        document.getElementById('sr-total').textContent = stint.jumpStart ? '⚠️ JUMP START' : '✅ 完美起步';
+        document.getElementById('sr-total').style.color = stint.jumpStart ? '#f87171' : '#4ade80';
+        document.getElementById('sr-best').textContent = '--';
+        document.getElementById('sr-record').textContent = rec.stints['0_200'] ? `0-200 ${rec.stints['0_200'].toFixed(2)}s` : '--';
+        document.getElementById('sr-laps').innerHTML = `<div class="sr-lap-row"><span>起跑狀態</span><b>${stint.jumpStart ? '搶跑（紅燈未滅就踩油門）' : '合法起跑'}</b></div>`;
+      } else {
+        const prevBestStint = rec.stints[stintKey];
+        if (!prevBestStint || totalWithPen < prevBestStint) {
+          rec.stints[stintKey] = totalWithPen; isNewRec = true; saveRecords();
+        }
+        document.getElementById('sr-title').textContent = `🏁 ${config.name} · ${stint.targetLaps} 圈完賽！`;
+        document.getElementById('sr-total').textContent = formatTime(totalWithPen) + (stint.penaltySec > 0 ? ` (+${stint.penaltySec}s)` : '');
+        document.getElementById('sr-total').style.color = '#4ade80';
+        document.getElementById('sr-best').textContent = formatTime(stint.stintBestLap);
+        document.getElementById('sr-record').textContent = formatTime(rec.stints[stintKey]);
+        document.getElementById('sr-laps').innerHTML = stint.lapTimes.map((lt, idx) =>
+          `<div class="sr-lap-row"><span>Lap ${idx + 1}</span><b style="color:${lt === stint.stintBestLap ? '#4ade80' : '#f8fafc'}">${formatTime(lt)}</b></div>`
+        ).join('');
+      }
+
+      document.getElementById('sr-react').textContent = stint.jumpStart ? '搶跑!' : (stint.reactionSec !== null ? `${stint.reactionSec.toFixed(3)}s` : '--');
+      document.getElementById('sr-100').textContent = stint.t100 !== null ? `${stint.t100.toFixed(2)}s` : '--';
+      document.getElementById('sr-200').textContent = stint.t200 !== null ? `${stint.t200.toFixed(2)}s` : '--';
+      document.getElementById('sr-badge').style.display = isNewRec ? 'inline-block' : 'none';
+      document.getElementById('stint-result-modal').classList.add('show');
+    }
 
     function formatTime(sec) {
       if (!isFinite(sec)) return '--:--.--';
@@ -3449,7 +4151,11 @@
       }
     });
     document.getElementById('mob-btn-cal').onclick = () => calibrateGyroZero();
-    document.getElementById('mob-btn-cam').onclick = () => setCamView(camView === 'tcam' ? 'cockpit' : 'tcam');
+    document.getElementById('mob-btn-cam').onclick = () => {
+      const order = ['chase', 'tcam', 'cockpit'];
+      const next = order[(order.indexOf(camView) + 1) % order.length];
+      setCamView(next);
+    };
     document.getElementById('mob-btn-pit').onclick = () => teleportToPitEntry();
     document.getElementById('mob-btn-reset').onclick = () => resetDriveCar(false);
 
@@ -3517,6 +4223,8 @@
       document.getElementById('sel-aero-mode').value = setup.aeroMode;
       document.getElementById('sl-steer').value = setup.steer;
       document.getElementById('lbl-steer').textContent = setup.steer.toFixed(1);
+      const selLiv = document.getElementById('sel-livery');
+      if (selLiv) selLiv.value = setup.livery || 'rb_suzuka';
     }
     function updateAeroBalanceBadge() {
       const ap = getAeroParams(false);
@@ -3639,6 +4347,16 @@
       document.getElementById('lbl-steer').textContent = setup.steer.toFixed(1);
       saveSetup();
     };
+    document.getElementById('sel-livery').onchange = (e) => {
+      setup.livery = e.target.value;
+      applyLivery(setup.livery);
+      saveSetup();
+    };
+    document.getElementById('btn-sub-free').onclick = (e) => { e.target.blur(); setDriveSubMode('free'); };
+    document.getElementById('btn-sub-stint').onclick = (e) => { e.target.blur(); setDriveSubMode('stint'); };
+    document.getElementById('btn-stint-go').onclick = (e) => { e.target.blur(); startFiveLightsSequence(); };
+    document.getElementById('btn-sr-retry').onclick = (e) => { e.target.blur(); startFiveLightsSequence(); };
+    document.getElementById('btn-sr-free').onclick = (e) => { e.target.blur(); setDriveSubMode('free'); };
 
     const phone = { steer: 0, gas: false, brake: false };
     if (location.protocol.startsWith('http')) {
@@ -3720,11 +4438,10 @@
       } else {
         pitDur = 6.1 + Math.random() * 2.4;
       }
-      pitServiceTimer = Math.round(pitDur * 10) / 10;
+      pitServiceTimer = Math.round(pitDur * 100) / 100;
+      pitElapsed = 0;
       pitTotalRoll = pitServiceTimer;
-      pitStatusText = pitTotalRoll >= 4.0
-        ? `⚠️ 螺帽卡住！換胎中... ${pitServiceTimer.toFixed(1)}s`
-        : `🔧 換胎中... ${pitServiceTimer.toFixed(1)}s`;
+      pitStatusText = '🔧 換胎中… 0.00s';
       syncPitModalUI();
       pushTelemetry(true);
     }
@@ -4025,6 +4742,9 @@
       vT.textContent = t.toFixed(3);
       vS.textContent = `${slope >= 0 ? '+' : ''}${slope.toFixed(1)}%`;
       drawMinimap(wx !== undefined ? wx : curPos.x, wz !== undefined ? wz : curPos.z);
+      if (mode === 'drive' || mode === 'car') {
+        updateWheelDisplay(vGear.textContent, kmh, mode === 'drive' ? engineRpm : getAutoGearForSpeed(spdAbs).rpm, (ersEnergyJ / ERS_CAPACITY_J) * 100);
+      }
 
       // 同步手機精簡儀表板與 STR / OVT 按鈕狀態
       if (mobInput.active) {
@@ -4054,6 +4774,17 @@
         const mboost = document.getElementById('mob-boost');
         if (mboost) mboost.classList.toggle('empty', setup.ersMode !== 'off' && ersEnergyJ <= 1000);
         if (mrpm) mrpm.style.width = rpmBar.style.width;
+        const mersStrip = document.getElementById('mob-ers-strip');
+        if (mersStrip) {
+          const pct = Math.max(0, Math.min(100, (ersEnergyJ / ERS_CAPACITY_J) * 100));
+          const mKw = Math.round(curMgukPowerW / 1000);
+          mersStrip.style.width = `${pct.toFixed(1)}%`;
+          mersStrip.classList.toggle('boost', ersBoostActive);
+          mersStrip.classList.toggle('ovt', !ersBoostActive && setup.ersMode === 'overtake');
+          mersStrip.classList.toggle('sclip', ersSuperClipping);
+          mersStrip.classList.toggle('regen', !ersSuperClipping && mKw < -15);
+          mersStrip.classList.toggle('low', !ersSuperClipping && mKw >= -15 && pct < 15 && setup.ersMode !== 'off');
+        }
         if (mstr) {
           mstr.classList.toggle('ready', curAeroState === 'READY');
           mstr.classList.toggle('active', curAeroState === 'ACTIVE');
@@ -4085,6 +4816,10 @@
       if (e.code === 'KeyP' && mode === 'drive' && !e.repeat) teleportToPitEntry();
       if (e.code === 'KeyE' && mode === 'drive' && !e.repeat) toggleManualAero();
       if (e.code === 'KeyO' && mode === 'drive' && !e.repeat) { toggleOvertakeErs(); saveSetup(); }
+      if (e.code === 'KeyC' && (mode === 'drive' || mode === 'car') && !e.repeat) {
+        const order = ['chase', 'tcam', 'cockpit'];
+        setCamView(order[(order.indexOf(camView) + 1) % order.length]);
+      }
       keys[e.code] = true;
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -4119,7 +4854,7 @@
         crashVignette.style.boxShadow = 'inset 0 0 90px rgba(225, 6, 0, 0)';
       }
 
-      if (m === 'drive') hintEl.innerHTML = '<b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 按住增壓 Boost｜<b>O</b> 超車｜<b>R</b> 原地｜<b>T</b> 回起點';
+      if (m === 'drive') hintEl.innerHTML = '<b>Shift</b> 油門｜<b>Space</b> 煞車/倒車｜<b>← → / A D</b> 轉向｜<b>E</b> 直線模式｜<b>B</b> 增壓｜<b>O</b> 超車｜<b>C</b> 視角｜<b>R</b> 原地｜<b>T</b> 回起點';
       else if (m === 'car') hintEl.textContent = '自動跑圈（依即時 SI 物理求解）｜Space 暫停';
       else if (m === 'walk') hintEl.textContent = 'W / S 前後漫步（Shift 加速）｜Space 暫停';
       else hintEl.textContent = '滑鼠左鍵旋轉｜右鍵平移｜滾輪縮放';
@@ -4136,14 +4871,19 @@
 
     function setCamView(v) {
       camView = v; camReady = false;
+      document.getElementById('btn-chase').classList.toggle('active', v === 'chase');
       document.getElementById('btn-tcam').classList.toggle('active', v === 'tcam');
       document.getElementById('btn-cockpit').classList.toggle('active', v === 'cockpit');
+      driverHeadGrp.visible = (v !== 'cockpit');
+      const mCam = document.getElementById('mob-btn-cam');
+      if (mCam) mCam.textContent = v === 'chase' ? '📷 跟車' : (v === 'tcam' ? '📷 T-Cam' : '📷 車內');
     }
 
     document.getElementById('btn-bird').onclick = (e) => { e.target.blur(); setMode('bird'); };
     document.getElementById('btn-walk').onclick = (e) => { e.target.blur(); setMode('walk'); };
     document.getElementById('btn-car').onclick = (e) => { e.target.blur(); setMode('car'); };
     document.getElementById('btn-drive').onclick = (e) => { e.target.blur(); setMode('drive'); };
+    document.getElementById('btn-chase').onclick = (e) => { e.target.blur(); setCamView('chase'); };
     document.getElementById('btn-tcam').onclick = (e) => { e.target.blur(); setCamView('tcam'); };
     document.getElementById('btn-cockpit').onclick = (e) => { e.target.blur(); setCamView('cockpit'); };
 
@@ -4152,6 +4892,7 @@
     // =========================================================================
     const clock = new THREE.Clock();
     let hudAccum = 0, fpsAccum = 0, frameCount = 0, latestAccel = 0;
+    setCamView('chase');
     resetDriveCar(true);
     refreshHud(0, 0, 0, false, false, carX, carZ);
 
@@ -4289,9 +5030,13 @@
 
       if (pitServiceTimer > 0) {
         pitServiceTimer = Math.max(0, pitServiceTimer - dt);
+        pitElapsed += dt;
         carVx = 0; carVz = 0; vLong = 0; vLat = 0; turnRate = 0;
-        pitStatusText = pitTotalRoll >= 4.0 ? `⚠️ 螺帽卡住！(${pitTotalRoll.toFixed(1)}s) 剩 ${pitServiceTimer.toFixed(1)}s` : `🔧 換胎中... ${pitServiceTimer.toFixed(1)}s`;
+        // 正數計時不劇透！超過 3.2 秒數字自動變紅，卡槍緊張感拉滿
+        pitStatusText = `🔧 換胎中… ${pitElapsed.toFixed(2)}s`;
+        pcPitStatus.style.color = pitElapsed >= 3.2 ? '#f87171' : '#facc15';
         if (pitServiceTimer <= 0 && pitPendingMu !== null) {
+          const finalStopSec = pitTotalRoll;
           setup.mu = pitPendingMu;
           pitPendingMu = null;
           document.getElementById('sel-tire').value = setup.mu.toFixed(2);
@@ -4301,7 +5046,16 @@
           pitMenuOpen = false;
           pitCooldown = 5.0;
           pitStatusText = '';
+          pcPitStatus.style.color = '#4ade80';
           syncPitModalUI();
+          // 換完亮綠燈 GO! 立即放行
+          const goEl = document.getElementById('pit-go-banner');
+          if (goEl) {
+            goEl.innerHTML = `🟢 GO! ${finalStopSec.toFixed(2)}s<span>${finalStopSec >= 4.0 ? '螺帽排除・立即出站！' : '換胎完成・立即出站！'}</span>`;
+            goEl.style.display = 'block';
+            pitGoTimer = 1.9;
+          }
+          playToneBeep(920, 0.22, 0.16);
           pushTelemetry(true);
         } else {
           syncPitModalUI();
@@ -4798,12 +5552,14 @@
           sectorDisplay[0] = makeSectorCell(curLapSectors[0], prevLapSectors[0]);
           sectorDisplay[1] = { text: '--', state: 'none' };
           sectorDisplay[2] = { text: '--', state: 'none' };
+          showSectorToast(`S1 ${curLapSectors[0].toFixed(2)}s (${sectorDisplay[0].text})`, sectorDisplay[0].state);
           renderSectorHud(); pushTelemetry(true);
         }
         if (prevT < s2End && drvT >= s2End && (drvT - prevT) < 0.2 && curLapSectors[1] === null && curLapSectors[0] !== null) {
           const s2Time = lapTime - curLapSectors[0];
           curLapSectors[1] = s2Time;
           sectorDisplay[1] = makeSectorCell(s2Time, prevLapSectors[1]);
+          showSectorToast(`S2 ${s2Time.toFixed(2)}s (${sectorDisplay[1].text})`, sectorDisplay[1].state);
           renderSectorHud(); pushTelemetry(true);
         }
         if (prevT > 0.9 && drvT < 0.1) {
@@ -4813,9 +5569,28 @@
             curLapSectors[2] = s3Time;
             sectorDisplay[2] = makeSectorCell(s3Time, prevLapSectors[2]);
             lastLap = lapTime;
-            if (lapTime < bestLap) bestLap = lapTime;
+            let lapToastCls = 'fast';
+            if (lapTime < bestLap) {
+              bestLap = lapTime;
+              trackRecords[activeTrackId].bestLap = bestLap;
+              saveRecords();
+              lapToastCls = 'purple';
+            }
+            showSectorToast(`🏁 單圈 ${formatTime(lapTime)}${lapToastCls === 'purple' ? ' · 紫標新紀錄!' : ''}`, lapToastCls);
             prevLapSectors = [...curLapSectors];
             renderSectorHud();
+
+            // 五燈計時賽圈數推進與完賽判定
+            if (stint.subMode === 'stint' && stint.phase === 'running' && stint.targetLaps > 0) {
+              stint.completedLaps++;
+              stint.lapTimes.push(lapTime);
+              if (lapTime < stint.stintBestLap) stint.stintBestLap = lapTime;
+              if (stint.completedLaps >= stint.targetLaps) {
+                finishStintRun();
+              } else {
+                updateStintPill();
+              }
+            }
           }
           curLapSectors = [null, null, null];
           lapTime = 0;
@@ -4847,6 +5622,77 @@
 
       if (!paused) {
         if (mode === 'drive') {
+          // 浮動提示自動淡出
+          if (pitGoTimer > 0) {
+            pitGoTimer -= delta;
+            if (pitGoTimer <= 0) document.getElementById('pit-go-banner').style.display = 'none';
+          }
+          if (sectorToastTimer > 0) {
+            sectorToastTimer -= delta;
+            if (sectorToastTimer <= 0) document.getElementById('sector-toast').style.display = 'none';
+          }
+
+          // 五燈起跑狀態機更新
+          let driveThrottle = throttle;
+          let driveBrake = brake;
+          if (stint.subMode === 'stint') {
+            const slBox = document.getElementById('start-lights-box');
+            const slMsg = document.getElementById('sl-msg');
+            if (stint.phase === 'lights') {
+              // 紅燈期間鎖住車體（提前踩油門將觸發搶跑警告！）
+              driveThrottle = false;
+              driveBrake = true;
+              if (throttle && !stint.jumpStart) {
+                stint.jumpStart = true;
+                stint.penaltySec = 5.0;
+                stint.jumpLockTimer = 0.35;
+                slMsg.textContent = '⚠️ JUMP START! 搶跑（罰時 +5.0s）';
+                slMsg.style.color = '#f87171';
+                playToneBeep(240, 0.28, 0.16);
+              }
+              stint.lightTimer -= delta;
+              if (stint.lightTimer <= 0) {
+                if (stint.lightsLit < 5) {
+                  stint.lightsLit++;
+                  setGantryLights(stint.lightsLit, false);
+                  playToneBeep(520, 0.13, 0.14);
+                  stint.lightTimer = (stint.lightsLit < 5) ? 0.88 : stint.goDelay;
+                } else {
+                  // LIGHTS OUT!
+                  setGantryLights(0, false);
+                  playToneBeep(880, 0.25, 0.16);
+                  stint.phase = 'running';
+                  stint.goTime = elapsedAnim;
+                  slMsg.textContent = '🟢 LIGHTS OUT! GO!!';
+                  slMsg.style.color = '#4ade80';
+                  setTimeout(() => { if (stint.phase === 'running') slBox.classList.remove('show'); }, 1100);
+                  updateStintPill();
+                }
+              }
+            } else if (stint.phase === 'running') {
+              stint.runElapsed += delta;
+              if (stint.jumpLockTimer > 0) {
+                stint.jumpLockTimer -= delta;
+                driveThrottle = false;
+              }
+              if (stint.reactionSec === null && !stint.jumpStart && throttle) {
+                stint.reactionSec = Math.max(0.01, elapsedAnim - stint.goTime);
+                showSectorToast(`⚡ 起步反應 ${stint.reactionSec.toFixed(3)}s`, stint.reactionSec <= 0.26 ? 'fast' : '');
+              }
+              const curKmh = Math.hypot(carVx, carVz) * 3.6;
+              if (stint.t100 === null && curKmh >= 100) {
+                stint.t100 = stint.runElapsed;
+                showSectorToast(`🚀 0→100 km/h: ${stint.t100.toFixed(2)}s`, 'fast');
+              }
+              if (stint.t200 === null && curKmh >= 200) {
+                stint.t200 = stint.runElapsed;
+                showSectorToast(`🔥 0→200 km/h: ${stint.t200.toFixed(2)}s`, 'purple');
+                if (stint.targetLaps === 0) finishStintRun();
+              }
+              updateStintPill();
+            }
+          }
+
           const steerLeft = !!(keys['ArrowLeft'] || keys['KeyA']);
           const steerRight = !!(keys['ArrowRight'] || keys['KeyD']);
           const keySteer = (steerRight ? 1 : 0) - (steerLeft ? 1 : 0);
@@ -4856,7 +5702,7 @@
           const subDt = delta / subSteps;
           const boostBtn = !!(keys['KeyB'] || mobInput.boost);
           for (let s = 0; s < subSteps; s++) {
-            stepFreeCarPhysics(subDt, throttle, brake, steerTarget, boostBtn);
+            stepFreeCarPhysics(subDt, driveThrottle, driveBrake, steerTarget, boostBtn);
           }
 
           const ersFlashOn = ((ersSuperClipping || ersClipping) && Math.floor(elapsedAnim * 10) % 2 === 0);
@@ -4902,7 +5748,7 @@
 
           const spd = Math.hypot(carVx, carVz);
           let targetDirX = fwdX, targetDirZ = fwdZ;
-          if (camView === 'tcam' && vLong > 10 && spd > 10) {
+          if (camView === 'chase' && vLong > 10 && spd > 10) {
             const velX = carVx / spd, velZ = carVz / spd;
             targetDirX = fwdX * 0.95 + velX * 0.05;
             targetDirZ = fwdZ * 0.95 + velZ * 0.05;
@@ -4924,24 +5770,34 @@
             shakeY = (Math.random() - 0.5) * (0.04 + setup.suspension * 0.005);
           }
 
-          const targetFov = (camView === 'cockpit' ? 60 : 55) + Math.min(1, spd / FOV_REF_SPEED) * 14;
+          // 同步更新方向盤旋轉角度（±115°）與白紅賽車手雙手連動
+          carRoot.updateMatrixWorld(true);
+          updateDriverArms(steerInput * 1.95);
+
+          const baseFov = camView === 'cockpit' ? 66 : (camView === 'tcam' ? 60 : 55);
+          const targetFov = baseFov + Math.min(1, spd / FOV_REF_SPEED) * (camView === 'cockpit' ? 11 : 14);
           curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
           if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
 
-          if (camView === 'tcam') {
+          if (camView === 'chase') {
             camera.position.set(
               carX - smoothCamDir.x * 8.4 + shakeX,
               carY - smoothCamDir.y * 8.4 + 2.65 + shakeY,
               carZ - smoothCamDir.z * 8.4
             );
             lookTarget.set(carX + smoothCamDir.x * 24, carY + smoothCamDir.y * 24 + 1.05, carZ + smoothCamDir.z * 24);
+          } else if (camView === 'tcam') {
+            // 真 F1 車頂轉播視角 (TV Pod)：完美收進白紅安全帽、實心 Halo、方向盤雙手與兩顆前輪
+            const camLocal = new THREE.Vector3(shakeX * 0.25, 1.38 + shakeY * 0.35, -0.68);
+            const lookLocal = new THREE.Vector3(0, 0.88, 22.0);
+            camera.position.copy(camLocal.applyMatrix4(carRoot.matrixWorld));
+            lookTarget.copy(lookLocal.applyMatrix4(carRoot.matrixWorld));
           } else {
-            camera.position.set(
-              carX - fwdX * 0.15 + shakeX,
-              carY - pitchSin * 0.15 + 1.28 + shakeY,
-              carZ - fwdZ * 0.15
-            );
-            lookTarget.set(carX + fwdX * 26, carY + pitchSin * 26 + 0.96, carZ + fwdZ * 26);
+            // 真駕駛艙視角 (Cockpit)：真實車手眼高，正前方實心 Halo＋發光方向盤＋左右轉動的紅白手套雙手
+            const camLocal = new THREE.Vector3(shakeX * 0.18, 0.78 + shakeY * 0.25, -0.06);
+            const lookLocal = new THREE.Vector3(0, 0.69, 22.0);
+            camera.position.copy(camLocal.applyMatrix4(carRoot.matrixWorld));
+            lookTarget.copy(lookLocal.applyMatrix4(carRoot.matrixWorld));
           }
           camera.lookAt(lookTarget);
           // 過彎輕微鏡頭傾角，強化速度與側向 G 力臨場感
@@ -4987,12 +5843,17 @@
           curFov += (targetFov - curFov) * (1 - Math.exp(-6 * delta));
           if (Math.abs(camera.fov - curFov) > 0.05) { camera.fov = curFov; camera.updateProjectionMatrix(); }
 
-          if (camView === 'tcam') {
+          carRoot.updateMatrixWorld(true);
+          updateDriverArms(Math.max(-1.6, Math.min(1.6, sampleSignedKappa(carT) * 75)));
+          if (camView === 'chase') {
             camera.position.set(curPos.x - smoothCamDir.x * 9.5, curPos.y - smoothCamDir.y * 9.5 + 3.0, curPos.z - smoothCamDir.z * 9.5);
             lookTarget.set(curPos.x + smoothCamDir.x * 22, curPos.y + smoothCamDir.y * 22 + 1.2, curPos.z + smoothCamDir.z * 22);
+          } else if (camView === 'tcam') {
+            camera.position.copy(new THREE.Vector3(0, 1.38, -0.68).applyMatrix4(carRoot.matrixWorld));
+            lookTarget.copy(new THREE.Vector3(0, 0.88, 22.0).applyMatrix4(carRoot.matrixWorld));
           } else {
-            camera.position.set(curPos.x - smoothCamDir.x * 0.2, curPos.y - smoothCamDir.y * 0.2 + 1.35, curPos.z - smoothCamDir.z * 0.2);
-            lookTarget.set(curPos.x + smoothCamDir.x * 25, curPos.y + smoothCamDir.y * 25 + 1.0, curPos.z + smoothCamDir.z * 25);
+            camera.position.copy(new THREE.Vector3(0, 0.78, -0.06).applyMatrix4(carRoot.matrixWorld));
+            lookTarget.copy(new THREE.Vector3(0, 0.69, 22.0).applyMatrix4(carRoot.matrixWorld));
           }
           camera.lookAt(lookTarget);
         } else {
